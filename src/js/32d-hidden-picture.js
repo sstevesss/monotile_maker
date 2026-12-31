@@ -57,7 +57,7 @@ function hpRepeat(){
 // The strip: one repeat, P picture pixels wide (HP_K times as fine sideways) and high rows, drawn by render once. Kept until something it
 // depends on changes. Rows are averaged down to the picture's height.
 function hpStrip(R,P,high){
-  const key=[...sceneStateKey(),val('rot'),P,high,$('lines').checked,R.t[0],R.t[1]],k=hpStripKept;
+  const key=[...sceneStateKey(),val('rot'),P,high,linesShown(),R.t[0],R.t[1]],k=hpStripKept;
   if(k&&k.key.length===key.length&&k.key.every((v,i)=>v===key[i]))return k;
   const s=P/R.len,z=Math.max(0.35,P/110),dpr=HP_K*z,mid=S.N/2,w=P*HP_K,
     M={a:R.M.a*s/z,b:R.M.b*s/z,c:R.M.c*s/z,d:R.M.d*s/z,e:0,f:0,s:s/z};
@@ -68,7 +68,7 @@ function hpStrip(R,P,high){
   {const W={a:M.a*dpr,b:M.b*dpr,c:M.c*dpr,d:M.d*dpr};wholePixels(W);const u=W.a*R.t[0]+W.c*R.t[1],v=W.b*R.t[0]+W.d*R.t[1];
     if(Math.abs(Math.abs(u)-w)<1e-6&&Math.abs(v)<1e-6){M.a=W.a/dpr;M.b=W.b/dpr;M.c=W.c/dpr;M.d=W.d/dpr;M.f=high/2/z-(M.b+M.d)*mid;M.e=-(M.a+M.c)*mid;}}
   freshCache=new Map();freshPx=0;
-  try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:$('lines').checked,fresh:true});}
+  try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:linesShown(),fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   const c=document.createElement('canvas');c.width=w;c.height=high;const y=c.getContext('2d',{willReadFrequently:true});
   y.fillStyle='#fff';y.fillRect(0,0,w,high);y.imageSmoothingQuality='high';y.drawImage(big,0,0,w,high);

@@ -487,7 +487,7 @@ function spiralAtlas(P,dpr){
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
     lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
     cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
-  const lines=guides&&$('lines').checked;
+  const lines=linesShown();
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
   const same=a&&a.cellpx===cellpx&&a.G===G&&a.ink===ink&&a.lines===lines&&a.row[0]===row[0]&&a.row[1]===row[1]&&a.bg===spBg(P)&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
@@ -524,14 +524,14 @@ function spSetUp(g,P,w,h,dpr,ox,oy,row){
 // A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
 // printCanvas for the flat pattern). Its own atlas, as fine as the picture needs up to what the graphics card and memory allow (the
 // screen's atlas is not touched); the picture is drawn in tiles of at most 2048 a side, each worked out from its place in the whole
-// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: the Lines switch); opts.tile: the side of a tile (the checks use others).
+// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: linesShown()); opts.tile: the side of a tile (the checks use others).
 function spiralPicture(W,H,opts){
   opts=opts||{};spFix();if(spiral.kind==='solid')return solidPicture(W,H,opts);const g=spiralGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spdPer(P),B=P.B;
   const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
   const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),aw=T.PW*Wpx,ah=T.PH*Hpx;
-  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
+  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:linesShown();at.width=aw;at.height=ah;
   const M=spAtlasMap(Wpx,Hpx,T,row,cellpx);
   freshCache=new Map();freshPx=0;
   try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true,...(P.disc&&P.D.ink?{tint:P.D.ink.tint}:{})});}
@@ -567,7 +567,9 @@ function spiralScene(W,H,dpr){
 }
 // a message stands above the Curved bar while that shows (on an upright phone messages are at the top anyway)
 function spSayPlace(){
-  const st=$('status'),bar=$('spBar');st.style.bottom='';
+  const st=$('status'),bar=$('spBar'),rep=$('repPop');st.style.bottom=st.style.left=st.style.maxWidth='';
+  // the open Repeat list would cover the note: beside it, in the room to its left (on a phone the note is at the top)
+  if(!rep.hidden&&!matchMedia('(max-width:700px)').matches){const l=rep.getBoundingClientRect().left;if(l>220){st.style.left=l/2+'px';st.style.maxWidth=l-24+'px';}}
   if(bar.hidden||document.body.dataset.aper||matchMedia('(max-width:700px)').matches)return;
   const r=bar.getBoundingClientRect();if(r.height)st.style.bottom=Math.round(innerHeight-r.top+8)+'px';
 }

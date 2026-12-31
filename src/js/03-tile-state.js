@@ -47,7 +47,10 @@ function startTile({box:[u0,u1,v0,v1],inside,half}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&(half?half(pts[i][0],pts[i][1]):pts[i][0]>=split)?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
+// Which design a state belongs to, for My designs (30, galleryDocSync): a change of kind starts another one, and Undo,
+// Redo and going back bring the number back. A symbol, so no saved file, signature or JSON ever holds it.
+const DOC=Symbol('design');
+const copy=t=>({[DOC]:t[DOC],N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym||G.strip&&G.tall!==S.tall)setup(S.N,S.sym,S.tall);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};

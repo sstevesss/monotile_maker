@@ -164,7 +164,7 @@ function bkLattice(P,lat,lon){
 let bkKept=null;
 function bkAtlas(need,keep){
   const T=spTable(),B=basis(0),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),cap=Math.min(BK_SIDE/(T.PW*G.W*l1),BK_SIDE/(T.PH*G.H*l2)),
-    cellpx=Math.min(cap,2**(Math.ceil(Math.log2(Math.max(1,need))*2)/2)),lines=$('lines').checked,key=[...spAtlasKey(),G,lines,cellpx];
+    cellpx=Math.min(cap,2**(Math.ceil(Math.log2(Math.max(1,need))*2)/2)),lines=linesShown(),key=[...spAtlasKey(),G,lines,cellpx];
   if(keep&&bkKept&&bkKept.key.length===key.length&&bkKept.key.every((v,i)=>v===key[i]))return bkKept;
   const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
   let c=document.createElement('canvas');c.width=w;c.height=h;

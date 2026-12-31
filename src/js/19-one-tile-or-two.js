@@ -1,5 +1,5 @@
 // ---------- one tile or two ----------
-const kept={};
+const kept={},keptDoc={};
 // the design each mode had last, so switching back brings it back
 function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
@@ -14,12 +14,15 @@ function setMode(count){
     stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;
   }
-  stopReplay();if(!aperOn())galleryFlush();
+  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];}
+  if(!mineHold)lastMade=null;
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
   const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
-  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
-  catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
+  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;if(kept[count])S[DOC]=keptDoc[count];}
+  catch(e){tileMeta={};fresh(before.N,before.sym,count);
+    if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)
+    $('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
   if(!kept[count])galleryBring('monotile-mode'+count);  // too big for localStorage: the full one is in My designs

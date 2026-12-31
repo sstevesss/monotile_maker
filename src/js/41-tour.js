@@ -265,7 +265,7 @@ function tourKeep(){
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
     view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
     spiralOn:spiral.on,spiral:Object.fromEntries(TOUR_SPIRAL.map(k=>[k,spiral[k]])),spStore:localStorage.getItem(SP_STORE),
-    gal:[galleryCur,galleryBase,galleryWritten,galleryLost].map(o=>({...o}))};
+    gal:[galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].map(o=>({...o}))};
 }
 function tourBack(k){
   popsClose();spiralSet(false);
@@ -279,7 +279,7 @@ function tourBack(k){
   for(const [id,v] of k.view)setSlider(id,v);
   if(G.strip)stripSync(true);else if(stripOn)stripDrop();
   Object.assign(spiral,k.spiral,{fixKey:null});
-  [galleryCur,galleryBase,galleryWritten,galleryLost].forEach((o,i)=>{for(const n in o)delete o[n];Object.assign(o,k.gal[i]);});galleryKeep();
+  [galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].forEach((o,i)=>{for(const n in o)delete o[n];Object.assign(o,k.gal[i]);});galleryKeep();
   setTool(k.tool);single=k.single;viewSync();cache=null;showMode();
   if(k.spiralOn)spiralSet(true);
   for(const [id,v] of k.view)setSlider(id,v);[panX,panY]=k.pan;

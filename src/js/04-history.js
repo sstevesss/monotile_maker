@@ -18,10 +18,10 @@ function artNew(a,b){
   artNews.set(a,{b,n});return n;
 }
 // Get mine back (20b, 17): the last tile the person really made, still on offer while only untouched kinds have been tried since.
-// Any edit drops it; a change of kind holds on to it (mineHold). var: start-up code comes through refresh before 17 has run
+// It stays through the first five edits of the new kind; a change of kind holds on to it (mineHold) and does not count. var: start-up code comes through refresh before 17 has run
 var lastMade=null,mineHold=false;
 function remember(before){
-  if(!mineHold)lastMade=null;
+  if(!mineHold&&lastMade&&(lastMade.edits=(lastMade.edits||0)+1)>5)lastMade=null;
   past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){

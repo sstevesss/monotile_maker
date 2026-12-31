@@ -23,7 +23,7 @@ function lsCanvas(q,scale){
   c.width=W;c.height=H;
   const M={a:per/G.W,b:0,c:0,d:q.B.d*s,e:0,f:H/2-s*q.mid,s},x=c.getContext('2d');
   freshCache=new Map();freshPx=0;
-  try{render(x,M,W,H,1,{lines:$('lines').checked,fresh:true});}
+  try{render(x,M,W,H,1,{lines:linesShown(),fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   if(lsSet.bg==='white'){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';}
   return c;

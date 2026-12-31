@@ -1327,7 +1327,7 @@ Share, **Cut-out tiles** (kind `tiles`, command `tiles`). A PDF of two pages: th
   `lightSides`, 1.5 s), turning point, else "Nothing moved". Never in the tour; the smallest-size, strip and torn-tile messages win.
 - **Why?** (`sayWhy`, 11b2): a small button beside the mirror message, opens the mirror card (42). Gone with the message, and off with the ? switch.
 - **Get mine back** (`#mineBack`, 17): `symChange` keeps the design in `lastMade` when a fresh tile replaces one with work (`mineNow`; `pickRepeat` hands over the design from before it
-  switched One/Two tiles). `mineSync` shows the button beside Undo, or in the top row of the open Repeat list; it goes once the new tile is changed. A kept slot that was untouched sets `pristine` again.
+  switched One/Two tiles). `mineSync` shows the button beside Undo, or in the top row of the open Repeat list; it stays through five edits of the new kind (`lastMade.edits` in `remember`, 04) and goes when Undo brings the old design back. A kept slot that was untouched sets `pristine` again.
 - **Undo and the sliders**: a step that moves Angle or Stretch keeps them in `before.view` (`viewNow`): change of kind, One/Two tiles, pairs, Surprise me, opening a file. `viewWith`
   and `fitSet` handle only the keys a step has. Before this, Undo after square to triangle came back slanted.
 - **Colouring page**: `#xKeepDraw` (off, not saved) passes `keep` to `printCanvas`: strokes, stamps, words and photos on white, bucket fills and the old pixel painting left out.
@@ -1336,6 +1336,20 @@ Share, **Cut-out tiles** (kind `tiles`, command `tiles`). A PDF of two pages: th
   for Eight characters or the Curved view, so it can come up over them.
 - Small tabs that flash while a long push starts on a mirror side: older than this phase (the page from before it changes the same cells in the same frames). The push folds a few cells over the mirror and letting go tidies them; left, as push results must not change.
 - Checks: parts `phase 20b`.
+
+## Fixes after the three visitors (2026-12-31; `reviews/20f-visitor-fixes-plan.md`)
+- **A change of kind never loses a tile** (30, "galleryDoc"): before it replaces the design, `galleryLeave()` writes it and takes the editor off its entry (`galleryForget(key,true)`).
+  Every design a change of kind puts on screen has a number, `S[DOC]` (a symbol in `copy()`, 03: Undo, Redo and `slots` carry it, no file or signature does). `galleryDocSync` (from
+  `galleryAuto` and `galleryFlush`) sees another number on screen and joins that design's entry again, or none. Deleted entries (`galleryGone_`) are not joined. A state without a
+  number stays where the editor is. Called from `symChange` (17), `pickFamily` (13), `setMode` (19). The note says "kept" only after the write is known to have worked (`sayNewKind`).
+  New code that puts a DIFFERENT design on screen in the same editor must go through `galleryLeave` or `galleryForget(key,true)`.
+- With the Repeat list open the note stands left of it (`spSayPlace`, 07b).
+- **Never-repeating "crossing sides"**: looked for, not found, nothing changed. The X in the report is four tiles' corners at one identical point (the sides of a hard push leave that
+  corner sideways, so the corners look like two crossing lines). No two outline pieces cross and no point is covered twice. Checks: `visitor fixes 2` (a guard).
+- **Outlines in saved pictures**: `linesShown()` (07: Lines switch and eye button) is what the screen and every saved or printed picture of the pattern ask, and the tile SVGs.
+  Not the colouring page (always outlined) or My designs pictures. The never-repeating editor has one switch for both (`alines`).
+- **Eight characters**: `.chNote` in each square says "Making…" while it waits, and a few words when it cannot be made (the longer reason stays in `#chSay`).
+- The Repeat group of kinds with flips is **With flips** (searching "mirrors" still finds them).
 
 
 ## R5: workarounds replaced (2026-12-25; the full ranked list is `reviews/R5-workarounds.md`)

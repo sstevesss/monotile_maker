@@ -200,7 +200,7 @@ function skItems(q){
 // ----- the picture -----
 // every face picture of the pattern p with sides of about px dots, and `rim` dots more all round: {d, w, h, M: lattice -> dots}
 function skFaces(p,px,rim){
-  const cvs=document.createElement('canvas'),lines=$('lines').checked,out=[],[w,h]=solidSizeOf(p,px).map(v=>v-16+2*rim),dpr=Math.max(1,px/300);   // (lines as wide as on a solid about 300 dots a side on screen)
+  const cvs=document.createElement('canvas'),lines=linesShown(),out=[],[w,h]=solidSizeOf(p,px).map(v=>v-16+2*rim),dpr=Math.max(1,px/300);   // (lines as wide as on a solid about 300 dots a side on screen)
   cvs.width=w;cvs.height=h;const x=cvs.getContext('2d',{willReadFrequently:true});
   const miss=solid.miss;freshCache=new Map();freshPx=0;
   try{for(let f=0;f<p.ch.length;f++){
@@ -225,7 +225,7 @@ function skPieces(q,p,pics,f,lay){
 // the face pictures of the preview: big enough for the biggest one, kept while the design is the same, so that the size slider only lays them down again
 let skKept=null;
 function skKeptFaces(q,p,px,rim){
-  const key=[...spAtlasKey(),G,$('lines').checked,nightOn(),q.id,p.pl.n,p.col.join(),px,rim];
+  const key=[...spAtlasKey(),G,linesShown(),nightOn(),q.id,p.pl.n,p.col.join(),px,rim];
   if(!skKept||skKept.key.length!==key.length||!key.every((v,i)=>v===skKept.key[i]))skKept={key,pics:skFaces(p,px,rim)};
   return skKept.pics;
 }

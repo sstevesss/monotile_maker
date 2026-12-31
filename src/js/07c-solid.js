@@ -739,7 +739,7 @@ function solidScene(W,H,dpr){
   const g=solidGL();
   if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const P=spPar();if(!P.solid){return spiralScene(W,H,dpr);}   // (nothing fits any more: the ball, with its line)
-  const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=guides&&$('lines').checked,key=[...sceneStateKey(),lines,p];
+  const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=linesShown(),key=[...sceneStateKey(),lines,p];
   const t=solid.tex,same=t&&t.key.length===key.length&&t.key.every((v,i)=>v===key[i]);
   // sides go in steps of root 2; drawn again when clearly sharper is needed, or much less will do
   // While a tool is drawing: smaller pictures, and only of the faces in sight (it does not turn meanwhile); all of them again on letting go
@@ -763,7 +763,7 @@ function solidPicture(W,H,opts){
   const g=solidGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f});if(!P.solid)return null;
   const p=solidPlan(),need=solidNeed(p,P,1),most=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE)-32,p.ch.length>8?1536:2048),
-    px=solidSnap(p,Math.max(64,Math.min(most,need*1.25))),lines=opts.lines!==undefined?opts.lines:$('lines').checked;
+    px=solidSnap(p,Math.max(64,Math.min(most,need*1.25))),lines=opts.lines!==undefined?opts.lines:linesShown();
   freshCache=new Map();freshPx=0;let t;
   // (lines the same width on the picture as on screen)
   try{t=solidTexture(g,p,px,{lines,blank:false,morph:false,fresh:true},Math.max(1,px/need*f));}

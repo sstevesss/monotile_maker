@@ -378,14 +378,14 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count,true);fresh(S.N,S.sym,S.count);spRingFresh();remember(before);refresh();});
+  galleryForget('tiles'+S.count,true);const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);spRingFresh();lastMade=null;remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
-const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()});
+const mineNow=()=>{galleryTag();return {sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()};};
 // is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
 function plainNow(){
   if(S.art.length||S.paint.some(a=>a))return false;
@@ -398,13 +398,14 @@ function plainNow(){
 // The button Get mine back sits beside Undo, or in the top row of the Repeat list while that is open
 function mineSync(){
   const b=$('mineBack');if(!b)return;
-  if(lastMade&&!aperOn()&&!plainNow())lastMade=null;
+  if(lastMade&&!aperOn()&&S[DOC]===lastMade.t[DOC])lastMade=null;  // (Undo brought it back: nothing to get)
   b.hidden=!lastMade||!!tour||aperOn();
   const list=!$('repPop').hidden,home=list?$('repPop').querySelector('header'):$('undoPill');
   if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
 }
 function mineBack(){
   const m=lastMade;if(!m)return;
+  galleryFlush();galleryTag();  // (what was made on this kind stays in My designs)
   slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
   if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
   else symChange(m.sym,m.count);
@@ -427,9 +428,10 @@ function symChange(v,count){
   if(v===S.sym&&(isFixedSym(v)||count===S.count))return;
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
+  stopReplay();const leftIn=galleryLeave();  // the design leaving is kept in its own entry (30)
   const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
   slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
-  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
+  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);galleryNewDoc();}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
@@ -440,8 +442,16 @@ function symChange(v,count){
   const blank=!kept||kept.plain,held=mineHold;
   mineHold=true;remember(before);mineHold=held;
   if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
-  refresh();
-  say(!blank?'Your earlier tile for this type is back.':mine.work&&!tour?'New kind, fresh shape. Yours is safe.':'');
+  refresh();galleryStart();
+  if(blank&&mine.work&&!tour)sayNewKind(leftIn);else say(!blank?'Your earlier tile for this type is back.':'');
+}
+// a kind just set up that is in no entry: it counts as changed from here on
+function galleryStart(){if(!galleryCur[galleryKey()]&&!tour)galleryBase[galleryKey()]=gallerySig();}
+// "Yours is kept" only when the write of the tile left behind is known to have worked
+function sayNewKind(id){
+  say('New kind, fresh shape.');const s=$('status').firstChild;if(!id)return;
+  Promise.resolve(galleryBusy).then(()=>galleryGet(id)).then(e=>{
+    if(e&&!galleryBad.has(id)&&s.isConnected)say('New kind, fresh shape. Yours is kept in My designs.');}).catch(()=>{});
 }
 $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
   if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{

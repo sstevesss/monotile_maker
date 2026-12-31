@@ -270,7 +270,7 @@ body.showLow :is(#sculptBar,#paintBar,#edgeBar,#paintTools,#strip,#phoneBar){vis
 #breedBar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}#breedBar .sl{display:flex;gap:8px}#breedBar .sl span{white-space:nowrap}#breedBar .sl input[type=range]{width:150px}#breedBar .sl input[type=number]{width:56px}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,640px,max(260px,calc(100vh - 190px)))}
 #grid>*{position:relative;padding:0;aspect-ratio:1;overflow:hidden;border-radius:10px}#grid canvas{width:100%;height:100%;display:block}#chMid{outline:3px solid var(--accent,#2e6fd8);outline-offset:-1px}
-#grid .chName{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--bg);color:inherit;padding:2px 9px;border-radius:99px;font-size:13px;white-space:nowrap}#grid button.cur{outline:2px solid currentColor}#grid button[aria-disabled=true] canvas{opacity:.2}#grid button[aria-disabled=true] .chName{opacity:.7}
+#grid .chName{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--bg);color:inherit;padding:2px 9px;border-radius:99px;font-size:13px;white-space:nowrap}#grid button.cur{outline:2px solid currentColor}#grid button[aria-disabled=true] canvas{opacity:.2}#grid button[aria-disabled=true] .chName{opacity:.7}#grid .chNote{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 6px 26px;font-size:14px;line-height:1.25;pointer-events:none}#grid .chNote:empty{display:none}#grid [data-wait] canvas{opacity:.2}
 #breed #chSay{margin:0;min-height:1.4em;text-align:center}#chTrailBar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center}
 #xQuick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 6px}#xQuick .go{padding:9px 20px}#xQuick p{flex-basis:100%;margin:0}#xMaker{font-size:12.5px;margin:0;text-align:center}#xMaker .warn{font-weight:600}
 dialog.sheet{box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
@@ -402,7 +402,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 #explorePop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}#explorePop .row button{flex:1}#explorePop h3{margin:4px 0 0}#explorePop #breedBtn{width:100%;justify-content:center;align-items:center}#tilesPop{width:330px}#themeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#themeCards button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 4px 5px;background:var(--chip);border:2px solid transparent;border-radius:10px;font-size:12px}
 #themeCards button[aria-pressed=true]{border-color:var(--on);background:var(--chip);color:var(--ink);font-weight:600}#themeCards .four{width:100%;height:30px;grid-template-columns:repeat(4,1fr);border-radius:7px}#tilesPop .row{font-size:13px}#repSet:empty{display:none}#repeatPic{width:26px;height:26px;border-radius:6px;display:block}
 #repeatName{max-width:170px;overflow:hidden;text-overflow:ellipsis}
-#repPop{width:540px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#repPop:not([hidden])~#status{z-index:5}#repPop{width:540px}#repPop header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 #repModes #modes{display:flex}#repModes #modes button{flex:1}
 #edgeBar .row{display:flex;gap:6px;align-items:center}#edgePop #edge{width:100%}
 #repFind{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:inherit}
@@ -861,7 +861,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
       <button data-sym="tp1"><svg viewBox="-40 -40 80 80"><g transform="translate(-14 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(14 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-28 6)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(0 6)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(28 6)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
       <button data-sym="tp2"><svg viewBox="-40 -40 80 80"><g transform="translate(-14 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(14 -18)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-28 6) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(0 6) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(28 6) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
     </div>
-    <h3 class="grp">With mirrors<small>mirror edges stay straight</small></h3>
+    <h3 class="grp">With flips<small>an edge on a mirror line stays straight</small></h3>
     <div class="cards">
       <button data-sym="pg"><svg viewBox="-40 -40 80 80"><use href="#m" width="20" height="20" x="-28" y="-28"/><use href="#m" width="20" height="20" x="8" y="-28"/><g transform="scale(-1 1)"><use href="#m" width="20" height="20" x="-10" y="8"/><use href="#m" width="20" height="20" x="26" y="8"/><use href="#m" width="20" height="20" x="-46" y="8"/></g></svg><span></span></button>
       <button data-sym="pgg"><svg viewBox="-40 -40 80 80"><g transform="translate(-20 -24)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(20 -10) scale(-1 1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(-20 12) scale(1 -1)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g><g transform="translate(20 26) rotate(180)"><use href="#m" width="18" height="18" x="-9" y="-9"/></g></svg><span></span></button>
@@ -2630,7 +2630,10 @@ function startTile({box:[u0,u1,v0,v1],inside,half}){
   if(new Set(got.map(o=>o.k)).size!==G.K)return;
   got.forEach(({k,g},i)=>{S.h[k]=inv(g);S.s[k]=S.count===2&&(half?half(pts[i][0],pts[i][1]):pts[i][0]>=split)?1:0;});
 }
-const copy=t=>({N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
+// Which design a state belongs to, for My designs (30, galleryDocSync): a change of kind starts another one, and Undo,
+// Redo and going back bring the number back. A symbol, so no saved file, signature or JSON ever holds it.
+const DOC=Symbol('design');
+const copy=t=>({[DOC]:t[DOC],N:t.N,sym:t.sym,count:t.count,tall:t.tall||0,h:t.h.slice(),s:t.s.slice(),paint:t.paint.slice(),art:t.art||NOART,curve:t.curve||null,layers:layersOf(t),old:oldOf(t),groups:groupsOf(t)});
 const load=t=>{S=copy(t);if(!G||G.N!==S.N||G.sym!==S.sym||G.strip&&G.tall!==S.tall)setup(S.N,S.sym,S.tall);  // (the grid depends on nothing else)
   $('sym').value=S.sym;$('species').value=S.count;$('detail').value=S.N;syncAngle();
   if(document.body.classList.contains('one')!==(S.count===1))queueMicrotask(showMode);};
@@ -2741,10 +2744,10 @@ function artNew(a,b){
   artNews.set(a,{b,n});return n;
 }
 // Get mine back (20b, 17): the last tile the person really made, still on offer while only untouched kinds have been tried since.
-// Any edit drops it; a change of kind holds on to it (mineHold). var: start-up code comes through refresh before 17 has run
+// It stays through the first five edits of the new kind; a change of kind holds on to it (mineHold) and does not count. var: start-up code comes through refresh before 17 has run
 var lastMade=null,mineHold=false;
 function remember(before){
-  if(!mineHold)lastMade=null;
+  if(!mineHold&&lastMade&&(lastMade.edits=(lastMade.edits||0)+1)>5)lastMade=null;
   past.push(before);if(past.length>150)past.shift();future=[];if(!aperOn())showRedo(false);
   const held=new Set();
   for(let i=past.length-1;i>=0;i--){
@@ -2989,6 +2992,9 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
   c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
+// Are the lines between tiles shown? The Lines switch and the eye button (guides) both hide them: on screen and in every
+// picture of the pattern that is saved or printed (not the colouring page, which is always outlined, or My designs).
+function linesShown(){return guides&&$('lines').checked;}
 function render(c,M,W,H,dpr,opts={}){
   const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
@@ -3070,7 +3076,7 @@ function draw(hoverOnly){
   }
   const spv=spiralOn();
   if(!hit){
-    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!showSt,morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:linesShown(),centre:guides&&!showSt,morph:$('morph').checked,single});
     else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
@@ -3082,7 +3088,7 @@ function draw(hoverOnly){
   if(spv&&spiral.kind==='solid'){ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) the marks, bent over the faces
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(showSt&&!spv){$('cBar').hidden=true;showDraw(ctx,M);return;}
-  if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
+  if(!spv&&S.count===2&&linesShown()&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
@@ -4250,7 +4256,7 @@ function spiralAtlas(P,dpr){
     // (without a graphics card a drag draws a smaller atlas, 1024 a side: the 2048 one takes 20 ms just to hand over; a full one follows on release)
     lim=drag&&drag.kind!=='pan'&&(spGL&&spGL.soft||P.disc)?1024:P.disc&&spdFine(P)?4096:2048,   // (the disc: while a stroke or push changes the picture every frame the atlas is the small one too; the fine one follows on release)
     cap=Math.min(lim/(LW*l1),lim/(LH*l2)),need=Math.max(spNeed(P,dpr),1),key=spAtlasKey(),a=spAtlas;
-  const lines=guides&&$('lines').checked;
+  const lines=linesShown();
   let cellpx=a&&Math.min(a.cellpx,cap);
   if(!a||a.cellpx<Math.min(need,cap)*0.9||a.cellpx>need*3&&a.cellpx>4)cellpx=Math.min(cap,2**(Math.ceil(Math.log2(need)*2)/2));
   const same=a&&a.cellpx===cellpx&&a.G===G&&a.ink===ink&&a.lines===lines&&a.row[0]===row[0]&&a.row[1]===row[1]&&a.bg===spBg(P)&&a.key.length===key.length&&a.key.every((v,i)=>v===key[i]);
@@ -4287,14 +4293,14 @@ function spSetUp(g,P,w,h,dpr,ox,oy,row){
 // A picture of the Spiral view to save, W x H pixels: the view as it is on screen, filled out to this shape about the same middle (like
 // printCanvas for the flat pattern). Its own atlas, as fine as the picture needs up to what the graphics card and memory allow (the
 // screen's atlas is not touched); the picture is drawn in tiles of at most 2048 a side, each worked out from its place in the whole
-// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: the Lines switch); opts.tile: the side of a tile (the checks use others).
+// picture, so there are no seams whatever the size. null when the graphics card cannot. opts.lines: draw the grid lines (default: linesShown()); opts.tile: the side of a tile (the checks use others).
 function spiralPicture(W,H,opts){
   opts=opts||{};spFix();if(spiral.kind==='solid')return solidPicture(W,H,opts);const g=spiralGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f}),T=spdPer(P),B=P.B;
   const side=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),8192),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),LW=T.PW*G.W,row=spRowSpan(T),LH=row[1],
     cap=Math.min(side/(LW*l1),side/(LH*l2)),need=Math.max(spNeed(P,1),1),cellpx=Math.max(1,Math.min(cap,Math.ceil(need*1.25)));
   const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*(spStrip()?LH:G.H))),aw=T.PW*Wpx,ah=T.PH*Hpx;
-  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:$('lines').checked;at.width=aw;at.height=ah;
+  const at=document.createElement('canvas'),lines=opts.lines!==undefined?opts.lines:linesShown();at.width=aw;at.height=ah;
   const M=spAtlasMap(Wpx,Hpx,T,row,cellpx);
   freshCache=new Map();freshPx=0;
   try{render(at.getContext('2d'),M,aw,ah,1,{lines,blank:false,morph:false,fresh:true,...(P.disc&&P.D.ink?{tint:P.D.ink.tint}:{})});}
@@ -4330,7 +4336,9 @@ function spiralScene(W,H,dpr){
 }
 // a message stands above the Curved bar while that shows (on an upright phone messages are at the top anyway)
 function spSayPlace(){
-  const st=$('status'),bar=$('spBar');st.style.bottom='';
+  const st=$('status'),bar=$('spBar'),rep=$('repPop');st.style.bottom=st.style.left=st.style.maxWidth='';
+  // the open Repeat list would cover the note: beside it, in the room to its left (on a phone the note is at the top)
+  if(!rep.hidden&&!matchMedia('(max-width:700px)').matches){const l=rep.getBoundingClientRect().left;if(l>220){st.style.left=l/2+'px';st.style.maxWidth=l-24+'px';}}
   if(bar.hidden||document.body.dataset.aper||matchMedia('(max-width:700px)').matches)return;
   const r=bar.getBoundingClientRect();if(r.height)st.style.bottom=Math.round(innerHeight-r.top+8)+'px';
 }
@@ -5209,7 +5217,7 @@ function solidScene(W,H,dpr){
   const g=solidGL();
   if(!g){spiralOff();say(spFailed?'The Curved view needs WebGL 2, and this browser or computer does not have it, so the flat view is back.':'The graphics card let go of the Curved view, so the flat view is back.');return false;}
   const P=spPar();if(!P.solid){return spiralScene(W,H,dpr);}   // (nothing fits any more: the ball, with its line)
-  const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=guides&&$('lines').checked,key=[...sceneStateKey(),lines,p];
+  const p=solidPlan(),need=solidNeed(p,P,dpr),most=p.ch.length>8?768:1024,lines=linesShown(),key=[...sceneStateKey(),lines,p];
   const t=solid.tex,same=t&&t.key.length===key.length&&t.key.every((v,i)=>v===key[i]);
   // sides go in steps of root 2; drawn again when clearly sharper is needed, or much less will do
   // While a tool is drawing: smaller pictures, and only of the faces in sight (it does not turn meanwhile); all of them again on letting go
@@ -5233,7 +5241,7 @@ function solidPicture(W,H,opts){
   const g=solidGL();if(!g)return null;
   const gl=g.gl,f=Math.min(W,H)/Math.min(cv.clientWidth||W,cv.clientHeight||H),P=spPar({cw:W,ch:H,f});if(!P.solid)return null;
   const p=solidPlan(),need=solidNeed(p,P,1),most=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE)-32,p.ch.length>8?1536:2048),
-    px=solidSnap(p,Math.max(64,Math.min(most,need*1.25))),lines=opts.lines!==undefined?opts.lines:$('lines').checked;
+    px=solidSnap(p,Math.max(64,Math.min(most,need*1.25))),lines=opts.lines!==undefined?opts.lines:linesShown();
   freshCache=new Map();freshPx=0;let t;
   // (lines the same width on the picture as on screen)
   try{t=solidTexture(g,p,px,{lines,blank:false,morph:false,fresh:true},Math.max(1,px/need*f));}
@@ -11467,10 +11475,10 @@ function buildPair(name){
 }
 function pickFamily(){
   const name=$('family').value;if(!name||S.count!==2)return;
-  stopReplay();
+  stopReplay();galleryLeave();if(!mineHold)lastMade=null;
   const before=copy(S),F=famOf(name),sym=F.sym||'p1';before.view=viewNow();
-  fresh(sizeFor(sym,before.N),sym,2);$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',famSize(F));
-  buildPair(name);remember(before);refresh();
+  fresh(sizeFor(sym,before.N),sym,2);galleryNewDoc();tileMeta={};$('sym').value=sym;syncAngle();setSlider('angle',F.sym?GRID.angle:90);setSlider('stretch',1);setSlider('balance',famSize(F));
+  buildPair(name);remember(before);refresh();galleryStart();
 }
 // the share a pair starts at (some come out right only at one share per Detail)
 const famSize=F=>(F.sizeAt&&F.sizeAt[S.N])||F.size;
@@ -11860,8 +11868,8 @@ function chView(c){const w=c.width,s=w*0.4/S.N,m=basis(val('rot')),M={a:m.a*s,b:
 function chBuild(){
   const grid=$('grid');if(grid.children.length)return;
   for(const name of CH_PLACES){
-    const b=document.createElement(name?'button':'div'),c=document.createElement('canvas'),t=document.createElement('span');c.width=c.height=name?240:320;
-    t.className='chName';t.textContent=name||'Your tile';b.append(c,t);grid.append(b);
+    const b=document.createElement(name?'button':'div'),c=document.createElement('canvas'),t=document.createElement('span'),o=document.createElement('span');c.width=c.height=name?240:320;
+    t.className='chName';t.textContent=name||'Your tile';o.className='chNote';b.append(c,o,t);grid.append(b);
     if(!name){b.id='chMid';continue;}
     b.title=name+': '+CHARACTERS[name].toLowerCase()+'. Click to make it your tile';b.dataset.ch=name;let touch=false;
     b.onpointerdown=e=>{touch=e.pointerType==='touch';};
@@ -11876,12 +11884,17 @@ function characters(){if(stripNo('Eight characters'))return;chSt.trail=[];chSt.s
 async function chRound(){
   const run=++chSt.run,K=0.2+0.08*val('wild');chSt.kids={};chShow(null,true);chTrail();
   cache=null;chView($('chMid').firstChild);
+  // until its turn comes a square says it is being made (not that it failed)
+  for(const name of CH_PLACES)if(name){const cell=chCell(name);cell.dataset.wait=1;cell.removeAttribute('aria-disabled');cell.querySelector('.chNote').textContent='Making…';}
   const why=S.curve&&S.curve.sig===cellSig()||curveTrace(cellSig())?'':cTraced.why;cache=null;
   for(const name of CH_PLACES){
     if(!name)continue;
     const kid=characterOf(name,K,chSt.seed),cell=chCell(name),before=copy(S);chSt.kids[name]=kid||{none:why&&name!=='Stretch'?why.replace('Curves need','This needs'):name==='Stretch'?'Tiles in this kind of repeat cannot come out longer.':'There is no room left for this one. Try less, or Other layouts.'};
     if(kid){load(kid.tile);cache=null;chView(cell.firstChild);load(before);cache=null;}
-    cell.setAttribute('aria-disabled',!kid);
+    else{const c=cell.firstChild;const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);}   // (not an older round's picture)
+    cell.setAttribute('aria-disabled',!kid);delete cell.dataset.wait;
+    // a few words in the square itself (the longer reason shows when it is pointed at)
+    cell.querySelector('.chNote').textContent=kid?'':name==='Stretch'?'Cannot get longer here':why?'Not on this tile':'No room on this tile';
     if(chSt.on===name)chShow(name,true);
     await new Promise(r=>setTimeout(r));if(run!==chSt.run||$('breed').hidden)return;
   }
@@ -11972,7 +11985,7 @@ function svgText(){
     // the painting: the Old painting as a picture, then the strokes as shapes (P1c), in the tile's B-space, cut to the tile
     const B=Bm(),ol=oldOf(S),old=a&&!ol.hide?`<image${ol.op<1?` opacity="${f3(ol.op)}"`:''} href="${layerCanvas(a).toDataURL()}" x="${-1.5*S.N}" y="${-1.5*S.N}" width="${4*S.N}" height="${4*S.N}" style="image-rendering:pixelated" transform="matrix(${B.join(' ')})"/>`:'';
     const tb=tileBoxB(p.s,B),pad=0.1*Math.max(tb[2]-tb[0],tb[3]-tb[1])+2,box=[tb[0]-pad,tb[1]-pad,tb[2]+pad,tb[3]+pad];
-    return `<path d="${dPath(p.loops)}" fill="${tileFill(p.s)}" stroke="#15161c" stroke-width="0.2"/>`+
+    return `<path d="${dPath(p.loops)}" fill="${tileFill(p.s)}"${linesShown()?' stroke="#15161c" stroke-width="0.2"':''}/>`+
       (a||artHas(p.s)?`<clipPath id="c${p.s}"><path d="${dPath(p.loops)}"/></clipPath><g clip-path="url(#c${p.s})">`+
         `<g transform="matrix(${comp(p.matrix,invA(B)).map(f3).join(' ')})">${artHas(p.s)?svgArt(p.s,B,old,box,'m'+p.s):old}</g></g>`:'');
   }).join('');
@@ -12562,14 +12575,14 @@ $('askYes').onclick=()=>answer(true);$('askNo').onclick=()=>answer(false);
 // doing anything else means "keep mine", so the question never acts on a tile you have moved on from
 document.addEventListener('pointerdown',e=>{if(asking&&!e.target.closest('#ask'))answer(false);},true);
 $('reset').onclick=()=>ask('Start again from a plain tile? Your tile is replaced (Undo brings it back).',()=>{
-  const before=copy(S);tileMeta={};galleryForget('tiles'+S.count,true);fresh(S.N,S.sym,S.count);spRingFresh();remember(before);refresh();});
+  galleryForget('tiles'+S.count,true);const before=copy(S);tileMeta={};fresh(S.N,S.sym,S.count);spRingFresh();lastMade=null;remember(before);refresh();});
 // Each kind of repeat keeps its own tile (one set for one tile, one for two), so going back brings it back.
 // Kept for this visit only: autosave and files hold the tile on screen.
 const slots={};
 // Get mine back (phase 20b): while a kind picked in the Repeat list is being set up, the design that was on screen
 let mineBefore=null;
 // the design on screen, worth bringing back if it is not a plain untouched one
-const mineNow=()=>({sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()});
+const mineNow=()=>{galleryTag();return {sym:S.sym,count:S.count,t:copy(S),...viewNow(),work:!plainNow()};};
 // is the tile on screen just as its kind starts: nothing painted, and the shape of a fresh one (or of an untouched pair)
 function plainNow(){
   if(S.art.length||S.paint.some(a=>a))return false;
@@ -12582,13 +12595,14 @@ function plainNow(){
 // The button Get mine back sits beside Undo, or in the top row of the Repeat list while that is open
 function mineSync(){
   const b=$('mineBack');if(!b)return;
-  if(lastMade&&!aperOn()&&!plainNow())lastMade=null;
+  if(lastMade&&!aperOn()&&S[DOC]===lastMade.t[DOC])lastMade=null;  // (Undo brought it back: nothing to get)
   b.hidden=!lastMade||!!tour||aperOn();
   const list=!$('repPop').hidden,home=list?$('repPop').querySelector('header'):$('undoPill');
   if(b.parentNode!==home)home.insertBefore(b,list?home.lastElementChild:null);
 }
 function mineBack(){
   const m=lastMade;if(!m)return;
+  galleryFlush();galleryTag();  // (what was made on this kind stays in My designs)
   slots[m.count+m.sym]={t:m.t,angle:m.angle,stretch:m.stretch};say('');
   if(m.sym===S.sym&&m.count===S.count){const before=copy(S);before.view=viewNow();load(m.t);fitSet(m);remember(before);refresh();}
   else symChange(m.sym,m.count);
@@ -12611,9 +12625,10 @@ function symChange(v,count){
   if(v===S.sym&&(isFixedSym(v)||count===S.count))return;
   const mine=mineBefore||mineNow();
   if(isFixedSym(v)&&!G.fixed)cameFrom={count:S.count,sym:S.sym};
+  stopReplay();const leftIn=galleryLeave();  // the design leaving is kept in its own entry (30)
   const cnt=isFixedSym(v)?FIXED.countOf(v):count,before=copy(S),kept=slots[cnt+v],wasFree=isFree(S.sym),wasStretchy=stretchy(S.sym);before.view=viewNow();
   slots[S.count+S.sym]={t:copy(S),angle:val('angle'),stretch:val('stretch'),plain:plainNow()};
-  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);}
+  if(kept){load(kept.t);if(kept.plain)pristine=copy(S);}else{tileMeta={};fresh(sizeFor(v,S.N),v,cnt);galleryNewDoc();}
   // the corner angle: fixed groups set their own; a kept tile gets its angle back; coming from a fixed
   // group, a new tile starts square
   if(!isFree(v))setSlider('angle',GRID.angle);else if(kept)setSlider('angle',kept.angle);else if(!wasFree)setSlider('angle',90);
@@ -12624,8 +12639,16 @@ function symChange(v,count){
   const blank=!kept||kept.plain,held=mineHold;
   mineHold=true;remember(before);mineHold=held;
   if(!blank)lastMade=null;else if(mine.work)lastMade=mine;
-  refresh();
-  say(!blank?'Your earlier tile for this type is back.':mine.work&&!tour?'New kind, fresh shape. Yours is safe.':'');
+  refresh();galleryStart();
+  if(blank&&mine.work&&!tour)sayNewKind(leftIn);else say(!blank?'Your earlier tile for this type is back.':'');
+}
+// a kind just set up that is in no entry: it counts as changed from here on
+function galleryStart(){if(!galleryCur[galleryKey()]&&!tour)galleryBase[galleryKey()]=gallerySig();}
+// "Yours is kept" only when the write of the tile left behind is known to have worked
+function sayNewKind(id){
+  say('New kind, fresh shape.');const s=$('status').firstChild;if(!id)return;
+  Promise.resolve(galleryBusy).then(()=>galleryGet(id)).then(e=>{
+    if(e&&!galleryBad.has(id)&&s.isConnected)say('New kind, fresh shape. Yours is kept in My designs.');}).catch(()=>{});
 }
 $('detail').onchange=()=>{const before=copy(S);mineHold=plainNow();   // (another detail of an untouched tile is no edit: Get mine back stays)
   if(untouched()&&famOf(family.name).again){rebuildFamily(+$('detail').value);remember(before);mineHold=false;refresh();return;}{
@@ -14574,13 +14597,13 @@ function printCanvas(width,height,blank,fresh,keep){
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
   const all=S.art;if(keep)S.art=all.filter(r=>r.g.k!=='fill');
-  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,keep,morph:!blank&&$('morph').checked,fresh});}
+  try{render(x,M,width,height,1,{lines:blank||linesShown(),blank,keep,morph:!blank&&$('morph').checked,fresh});}
   finally{S.art=all;for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }
 
 // ---------- one tile or two ----------
-const kept={};
+const kept={},keptDoc={};
 // the design each mode had last, so switching back brings it back
 function keepDesign(count,text){if(tourHolds)return;kept[count]=text;keepLocal('monotile-mode'+count,text,'tiles'+count);}
 function showMode(){
@@ -14595,12 +14618,15 @@ function setMode(count){
     stopReplay();galleryFlush();$('sym').value=cameFrom&&cameFrom.count===count?cameFrom.sym:'p1';
     symChange($('sym').value,count);syncAngle();showMode();refresh();return;
   }
-  stopReplay();if(!aperOn())galleryFlush();
+  stopReplay();if(!aperOn()){galleryFlush();galleryTag();keptDoc[S.count]=S[DOC];}
+  if(!mineHold)lastMade=null;
   keepDesign(S.count,JSON.stringify(project('light')));picKeep('monotile-mode'+S.count,picIdsOf(S.art));
   const before=copy(S);before.view=viewNow();let saved=kept[count];
   if(!saved)try{saved=localStorage.getItem('monotile-mode'+count);}catch(e){}
-  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;}
-  catch(e){tileMeta={};fresh(before.N,before.sym,count);$('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
+  try{if(!saved)throw 0;openProject(JSON.parse(saved));if(S.count!==count)throw 0;if(kept[count])S[DOC]=keptDoc[count];}
+  catch(e){tileMeta={};fresh(before.N,before.sym,count);
+    if(!tooBig['monotile-mode'+count])galleryNewDoc();  // (too big for localStorage: galleryBring puts it back below, in its entry)
+    $('sym').value=S.sym;$('species').value=count;$('detail').value=S.N;syncAngle();}
   remember(before);say(count===2?'Two tiles: A and B fit together. Your one-tile design is kept.':'One tile. Your two-tile design is kept.');
   showMode();refresh();
   if(!kept[count])galleryBring('monotile-mode'+count);  // too big for localStorage: the full one is in My designs
@@ -15786,7 +15812,7 @@ const aper=(()=>{
   const clips=()=>shape.map((s,i)=>`<clipPath id="t${i}"><path d="${dPath([s.def])}"/></clipPath>`).join('');
   function tileSvg(){
     const k=val('amm'),{parts,w,h}=oneEach(k);
-    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}" stroke="#15161c" stroke-width="${f3(0.2/k)}"/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
+    const body=parts.map(p=>`<g transform="matrix(${p.matrix.map(f3).join(' ')})"><path d="${dPath([shape[p.i].def])}" fill="${sample(p.i)}"${$('alines').checked?` stroke="#15161c" stroke-width="${f3(0.2/k)}"`:''}/>${svgInk(p.i,'t'+p.i)}</g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${f3(w)}mm" height="${f3(h)}mm" viewBox="0 0 ${f3(w)} ${f3(h)}"><defs>${clips()}</defs>${body}</svg>`;
   }
   function patternSvg(){
@@ -16293,12 +16319,12 @@ function popOpen(name,open){
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
     popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;if(name==='objects')objShown(false);
-    if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';}
+    if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';spSayPlace();}
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
   popLend(name,d.take(),p);if(name==='objects')objShown(true);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
-  popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
+  popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);if(name==='repeat')spSayPlace();
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
 // the colour pop-up borrows the palettes too while the panel is away: recent colours first, then the tile's own
@@ -16453,7 +16479,7 @@ $('brushLib').onclick=()=>galOpen();
 // The chips narrow the tab down; a search looks through all three.
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
-  ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg','tpgg','tpgg2']],
+  ['With flips','blue ones are flipped over; an edge on a mirror line stays straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg','tpgg','tpgg2']],
   ['Strips','repeat one way, with a free top and bottom',['p111','p1a1','p1m1','p112','p2mg','p11m','p2mm']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Exact shapes','true straight sides, at any angle',['x4612','x31212','x3464','x33336','x33434','xcairo','xfloret','xkites']],
@@ -16461,7 +16487,7 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 // Unsculptables: the one-tile kaleidoscopes, whose shape cannot change (they stay in Two tiles too, where they can be sculpted).
 // repPeek is the tab pressed on purpose (a tab can be looked at without changing the design); picking a card or opening the library clears it.
-const REP_TABS={1:['Popular','Slide and turn','With mirrors','Strips'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
+const REP_TABS={1:['Popular','Slide and turn','With flips','Strips'],2:['Pairs','Slide and turn','With flips','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
 let repPeek='';
 function repTabsSync(){const t=repTab();   // the tab buttons follow the tab shown
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===t));
@@ -16523,7 +16549,7 @@ function pickRepeat(key){
   }
   }finally{repPicking=false;mineHold=false;
     // (a pair is picked without symChange: the tile it took the place of is on offer too)
-    if(mineBefore&&mineBefore.work&&!aperOn()&&!lastMade&&(S.sym!==mineBefore.sym||S.count!==mineBefore.count)&&plainNow())lastMade=mineBefore;
+    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineBefore;sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
     mineBefore=null;mineSync();}
   repSync();
 }
@@ -16536,7 +16562,7 @@ function repShow(){
     for(const k of keys){
       const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
       b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.top;if(!i.nick)b.classList.add('rOwn');d.className='rName';d.textContent=i.mid;m.textContent=i.maths;b.append(img,n,d,m);
-      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
+      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head+(head==='With flips'?' mirrors':'')).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);
@@ -16959,6 +16985,11 @@ for(const g of GALLERIES){
 // 'monotile-gallery'), so "Save" updates that entry. Opening a file or a starter, or New, forgets it.
 // var, not let: syncPage and syncControls (in earlier files) call gallerySync while the page starts, before this runs
 var galleryDb=null,galleryCur={},galleryList=null;
+// Changing the repeat never loses a tile (reviews/20f): every design a change of kind puts on screen has a number (S[DOC]).
+// galleryDoc: the number the editor is joined to, per key. galleryDocs: what a number was joined to when it was left
+// {id, sig, base, meta}. galleryShut: the number on screen when the editor was taken off it (New, a file), so that the
+// same state does not join it again. galleryGone: entries deleted, never brought back by joining. galleryBad: writes that failed.
+var galleryDoc={},galleryShut={},galleryDocs=new Map(),galleryDocN=0,galleryGone_=new Set(),galleryBad=new Set();
 try{galleryCur=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
 function galleryDB(){
   return galleryDb||(galleryDb=new Promise((ok,no)=>{
@@ -16983,6 +17014,7 @@ const GALLERY_FAIL='My designs cannot be used in this browser (it may be in priv
 const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
 // lost: the design is being replaced (New, opening something): remember the entry, so Undo back joins it up again
 function galleryForget(key,lost){
+  if(lost){galleryRemember(key);if(galleryDoc[key]!==undefined&&key===galleryKey())galleryShut[key]=S[DOC];delete galleryDoc[key];}
   if(galleryCur[key]){if(galleryReady&&galleryWritten[key])galleryLost[key]={id:galleryCur[key],sig:galleryWritten[key]};delete galleryCur[key];galleryKeep();}
   if(galleryReady)delete galleryBase[key];
   gallerySync();
@@ -16993,6 +17025,38 @@ function gallerySync(){
   if(!galleryList||!$('desWin').open)return;
   const cur=galleryCur[galleryKey()];
   for(const c of $('gList').children)if((c.dataset.id===cur)!==(c.getAttribute('aria-current')==='true'))c.setAttribute('aria-current',c.dataset.id===cur);
+}
+function galleryRemember(key){
+  const d=galleryDoc[key];if(d===undefined)return;const old=galleryDocs.get(d);
+  // (tileMeta belongs to the editor on screen: for another key, keep what was known)
+  galleryDocs.set(d,{id:galleryCur[key],sig:galleryWritten[key],base:galleryBase[key],meta:key===galleryKey()?tileMeta:old&&old.meta});
+}
+// a number for the design on screen
+function galleryTag(){
+  const key=galleryKey();
+  if(S[DOC]===undefined)S[DOC]=galleryDoc[key]===undefined?galleryDoc[key]=++galleryDocN:galleryDoc[key];
+  else{galleryDocSync(key);if(galleryDoc[key]===undefined)galleryDoc[key]=S[DOC];}
+}
+const galleryNewDoc=()=>{S[DOC]=++galleryDocN;};
+// Before a change of kind replaces the design on screen: keep it now, and take the editor off its entry. What is made on the
+// new kind gets an entry of its own, once it is changed. Returns the entry it was in (if any).
+function galleryLeave(){
+  if(!galleryReady)return null;
+  galleryFlush();galleryTag();
+  const key=galleryKey(),id=galleryCur[key];galleryForget(key,true);return id||null;
+}
+// The design on screen is another one than the editor is joined to (Undo, Redo, going back to a kind): join its own
+// entry, or none. A state without a number stays where it is.
+function galleryDocSync(key){
+  const d=S&&S[DOC];
+  if(key==='aper'||d===undefined||d===galleryDoc[key]||d===galleryShut[key])return;
+  delete galleryShut[key];galleryRemember(key);
+  const r=galleryDocs.get(d),id=r&&r.id&&!galleryGone_.has(r.id)?r.id:null;
+  galleryDoc[key]=d;
+  if(id){galleryCur[key]=id;if(r.sig===undefined)delete galleryWritten[key];else galleryWritten[key]=r.sig;galleryBase[key]=r.sig;}
+  else{delete galleryCur[key];delete galleryWritten[key];if(r)galleryBase[key]=r.base;else delete galleryBase[key];}
+  if(r&&r.meta)tileMeta=r.meta;else if(!id)tileMeta={...tileMeta,name:undefined};
+  galleryState='';galleryKeep();if(id)galleryRename_(id);gallerySync();
 }
 function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
 // a small picture of what is on screen: the tile editor draws the pattern afresh, the aperiodic one is cropped
@@ -17069,7 +17133,7 @@ function galleryDelete(e){
     try{
       // the design on screen stops being kept there (a later change makes a new entry)
       for(const k in galleryCur)if(galleryCur[k]===e.id){galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
-      await galleryDel(e.id);
+      galleryGone_.add(e.id);await galleryDel(e.id);
       clearTimeout(galleryGone&&galleryGone.timer);
       galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
       $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
@@ -17079,7 +17143,7 @@ function galleryDelete(e){
 }
 $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
-  try{await galleryPut(g.e);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
+  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
 };
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
@@ -17141,7 +17205,9 @@ function galleryAuto(){
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
   if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
-  // after Undo or Redo across a replacement, join the design on screen to its own entry at once
+  // after Undo or Redo across a change of kind or a replacement, join the design on screen to its own entry at once
+  galleryDocSync(galleryKey());
+  if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
   if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
   clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
   galleryPending=galleryKey();galleryStatus();  // the sign says Saving until it is really written
@@ -17157,7 +17223,7 @@ function galleryRun(){
 function galleryFlush(){
   clearTimeout(galleryTimer);
   if(!galleryReady||timer||tourHolds)return null;
-  const key=galleryKey();let sig,gd;galleryPending='';
+  const key=galleryKey();let sig,gd;galleryPending='';galleryDocSync(key);
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
   if(galleryRelink(key,sig))return null;
@@ -17174,17 +17240,18 @@ function galleryFlush(){
     const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
     const w=JSON.parse(now.data);w.meta.name=name;if(old)w.meta.created=old.created;
     await galleryPut({...now,id,created:old?old.created:now.created,name,data:JSON.stringify(w)});
+    galleryBad.delete(id);
     if(!galleryAsked&&navigator.storage&&navigator.storage.persist){galleryAsked=true;navigator.storage.persist().catch(()=>{});}
     if(galleryCur[key]===id)galleryNameHere(name,id);
     if(galleryWriting===key)galleryWriting='';if(galleryKey()===key)galleryStatus(galleryPending===key?'saving':'saved');
     galleryShow();
-  })().catch(()=>{if(galleryWriting===key)galleryWriting='';if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
+  })().catch(()=>{galleryBad.add(id);if(galleryWriting===key)galleryWriting='';if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
   galleryBusy=Promise.all([galleryBusy,job]).then(()=>{});return job;
 }
 // the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
 // and remember the entry it leaves, so Redo joins that one back
 function galleryRelink(key,sig){
-  const lost=galleryLost[key];if(!lost)return false;
+  const lost=galleryLost[key];if(!lost||lost.id&&galleryGone_.has(lost.id))return false;
   // a design without an entry of its own (a plain tile after New): remember it too, so Redo does not leave it joined to
   // the old design's entry (which the next autosave would then write over)
   if(lost.sig!==sig){if(!galleryCur[key])lost.bare=sig;return false;}
@@ -17196,6 +17263,7 @@ function galleryRelink(key,sig){
     galleryState='';gallerySync();return true;
   }
   galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
+  if(S&&S[DOC]!==undefined&&key!=='aper'){galleryDoc[key]=S[DOC];delete galleryShut[key];}
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
 }
@@ -18072,7 +18140,7 @@ function lsCanvas(q,scale){
   c.width=W;c.height=H;
   const M={a:per/G.W,b:0,c:0,d:q.B.d*s,e:0,f:H/2-s*q.mid,s},x=c.getContext('2d');
   freshCache=new Map();freshPx=0;
-  try{render(x,M,W,H,1,{lines:$('lines').checked,fresh:true});}
+  try{render(x,M,W,H,1,{lines:linesShown(),fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   if(lsSet.bg==='white'){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';}
   return c;
@@ -18166,7 +18234,7 @@ function hpRepeat(){
 // The strip: one repeat, P picture pixels wide (HP_K times as fine sideways) and high rows, drawn by render once. Kept until something it
 // depends on changes. Rows are averaged down to the picture's height.
 function hpStrip(R,P,high){
-  const key=[...sceneStateKey(),val('rot'),P,high,$('lines').checked,R.t[0],R.t[1]],k=hpStripKept;
+  const key=[...sceneStateKey(),val('rot'),P,high,linesShown(),R.t[0],R.t[1]],k=hpStripKept;
   if(k&&k.key.length===key.length&&k.key.every((v,i)=>v===key[i]))return k;
   const s=P/R.len,z=Math.max(0.35,P/110),dpr=HP_K*z,mid=S.N/2,w=P*HP_K,
     M={a:R.M.a*s/z,b:R.M.b*s/z,c:R.M.c*s/z,d:R.M.d*s/z,e:0,f:0,s:s/z};
@@ -18177,7 +18245,7 @@ function hpStrip(R,P,high){
   {const W={a:M.a*dpr,b:M.b*dpr,c:M.c*dpr,d:M.d*dpr};wholePixels(W);const u=W.a*R.t[0]+W.c*R.t[1],v=W.b*R.t[0]+W.d*R.t[1];
     if(Math.abs(Math.abs(u)-w)<1e-6&&Math.abs(v)<1e-6){M.a=W.a/dpr;M.b=W.b/dpr;M.c=W.c/dpr;M.d=W.d/dpr;M.f=high/2/z-(M.b+M.d)*mid;M.e=-(M.a+M.c)*mid;}}
   freshCache=new Map();freshPx=0;
-  try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:$('lines').checked,fresh:true});}
+  try{render(x,M,w/dpr,big.height/dpr,dpr,{lines:linesShown(),fresh:true});}
   finally{for(const t of freshCache.values())letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   const c=document.createElement('canvas');c.width=w;c.height=high;const y=c.getContext('2d',{willReadFrequently:true});
   y.fillStyle='#fff';y.fillRect(0,0,w,high);y.imageSmoothingQuality='high';y.drawImage(big,0,0,w,high);
@@ -19208,7 +19276,7 @@ function bkLattice(P,lat,lon){
 let bkKept=null;
 function bkAtlas(need,keep){
   const T=spTable(),B=basis(0),l1=Math.hypot(B.a,B.b),l2=Math.hypot(B.c,B.d),cap=Math.min(BK_SIDE/(T.PW*G.W*l1),BK_SIDE/(T.PH*G.H*l2)),
-    cellpx=Math.min(cap,2**(Math.ceil(Math.log2(Math.max(1,need))*2)/2)),lines=$('lines').checked,key=[...spAtlasKey(),G,lines,cellpx];
+    cellpx=Math.min(cap,2**(Math.ceil(Math.log2(Math.max(1,need))*2)/2)),lines=linesShown(),key=[...spAtlasKey(),G,lines,cellpx];
   if(keep&&bkKept&&bkKept.key.length===key.length&&bkKept.key.every((v,i)=>v===key[i]))return bkKept;
   const Wpx=Math.max(1,Math.round(cellpx*l1*G.W)),Hpx=Math.max(1,Math.round(cellpx*l2*G.H)),w=T.PW*Wpx,h=T.PH*Hpx;
   let c=document.createElement('canvas');c.width=w;c.height=h;
@@ -19533,7 +19601,7 @@ function skItems(q){
 // ----- the picture -----
 // every face picture of the pattern p with sides of about px dots, and `rim` dots more all round: {d, w, h, M: lattice -> dots}
 function skFaces(p,px,rim){
-  const cvs=document.createElement('canvas'),lines=$('lines').checked,out=[],[w,h]=solidSizeOf(p,px).map(v=>v-16+2*rim),dpr=Math.max(1,px/300);   // (lines as wide as on a solid about 300 dots a side on screen)
+  const cvs=document.createElement('canvas'),lines=linesShown(),out=[],[w,h]=solidSizeOf(p,px).map(v=>v-16+2*rim),dpr=Math.max(1,px/300);   // (lines as wide as on a solid about 300 dots a side on screen)
   cvs.width=w;cvs.height=h;const x=cvs.getContext('2d',{willReadFrequently:true});
   const miss=solid.miss;freshCache=new Map();freshPx=0;
   try{for(let f=0;f<p.ch.length;f++){
@@ -19558,7 +19626,7 @@ function skPieces(q,p,pics,f,lay){
 // the face pictures of the preview: big enough for the biggest one, kept while the design is the same, so that the size slider only lays them down again
 let skKept=null;
 function skKeptFaces(q,p,px,rim){
-  const key=[...spAtlasKey(),G,$('lines').checked,nightOn(),q.id,p.pl.n,p.col.join(),px,rim];
+  const key=[...spAtlasKey(),G,linesShown(),nightOn(),q.id,p.pl.n,p.col.join(),px,rim];
   if(!skKept||skKept.key.length!==key.length||!key.every((v,i)=>v===skKept.key[i]))skKept={key,pics:skFaces(p,px,rim)};
   return skKept.pics;
 }
@@ -20625,7 +20693,7 @@ function cmdAll(){
   const out=COMMANDS.map(c=>({id:c.id,name:c.name,small:c.group,words:c.words||'',was:c.was||'',keys:keysShown(c).filter(k=>keySt.one||!keyPlain(k)),not:cmdNot(c),tip:tip1(c),go:()=>cmdRun(c)}));
   const add=(name,small,words,go,tip,not,was)=>out.push({name,small,words,was:was||'',keys:[],go,tip:tip||'',not:not||''});
   for(const [head,,keys] of REP_GROUPS.slice(1))for(const key of keys){const i=repInfo(key);
-    add(i.name,'Way to repeat, '+(i.nick||i.mid)+', '+i.maths,head+' '+key+' '+i.orb+' '+i.tip+' symmetry'+(head==='Strips'?' frieze border band ribbon one way row':''),()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
+    add(i.name,'Way to repeat, '+(i.nick||i.mid)+', '+i.maths,head+(head==='With flips'?' mirrors':'')+' '+key+' '+i.orb+' '+i.tip+' symmetry'+(head==='Strips'?' frieze border band ribbon one way row':''),()=>{pickRepeat(key);say(i.name);},i.tip,'',i.was);}
   ['Coarse','Medium','Fine'].forEach((n,i)=>add('Detail: '+n,'Pattern','cells resolution smooth',()=>{document.querySelector(`[data-detail="${i}"]`).click();say('Detail: '+n.toLowerCase());},'',rep));
   for(const [k,name,tip,pick] of PLAIN)add('Brush: '+name,'Brush','paint draw',()=>{if(!cmdPainting())cmdPaint(cmdBrush());pick();},tip,k==='spray'?rep:'');
   for(const [name,pb,small] of [...READY.map(x=>[...x,'Pattern brush']),...brushList().map(pb=>[brushName(pb),pb,'Yours'])])
@@ -21524,7 +21592,7 @@ function tourKeep(){
     theme:$('theme').value,mix:THEMES[MY_MIX],night:$('night').checked,straight:$('straight').checked,
     view:['angle','stretch','rot','zoom'].map(id=>[id,val(id)]),pan:[panX,panY],single,tool,
     spiralOn:spiral.on,spiral:Object.fromEntries(TOUR_SPIRAL.map(k=>[k,spiral[k]])),spStore:localStorage.getItem(SP_STORE),
-    gal:[galleryCur,galleryBase,galleryWritten,galleryLost].map(o=>({...o}))};
+    gal:[galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].map(o=>({...o}))};
 }
 function tourBack(k){
   popsClose();spiralSet(false);
@@ -21538,7 +21606,7 @@ function tourBack(k){
   for(const [id,v] of k.view)setSlider(id,v);
   if(G.strip)stripSync(true);else if(stripOn)stripDrop();
   Object.assign(spiral,k.spiral,{fixKey:null});
-  [galleryCur,galleryBase,galleryWritten,galleryLost].forEach((o,i)=>{for(const n in o)delete o[n];Object.assign(o,k.gal[i]);});galleryKeep();
+  [galleryCur,galleryBase,galleryWritten,galleryLost,galleryDoc,galleryShut].forEach((o,i)=>{for(const n in o)delete o[n];Object.assign(o,k.gal[i]);});galleryKeep();
   setTool(k.tool);single=k.single;viewSync();cache=null;showMode();
   if(k.spiralOn)spiralSet(true);
   for(const [id,v] of k.view)setSlider(id,v);[panX,panY]=k.pan;

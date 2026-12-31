@@ -67,12 +67,12 @@ function popOpen(name,open){
   p.hidden=!open;pressed(btn,open);btn.setAttribute('aria-expanded',open);
   if(!open){
     popReturn(name);if(name==='layers')$('layersBox').open=popOpen.layersWere;if(name==='objects')objShown(false);
-    if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';}
+    if(name==='repeat'){popReturn('repeatSet');popReturn('repeatModes');popRepeat='';spSayPlace();}
     return;
   }
   if(name==='layers'){popOpen.layersWere=$('layersBox').open;$('layersBox').open=true;}
   popLend(name,d.take(),p);if(name==='objects')objShown(true);if(name==='edge')aper.drawEdge();if(name==='repeat'){popLend('repeatModes',[$('modes')],$('repModes'));repShow();}if(name==='menu')menuSync();
-  popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);
+  popPlace(p,btn,name==='repeat'?innerWidth/2+60:0);if(name==='repeat')spSayPlace();
 }
 function popsClose(){for(const k in POPS)if(!$(POPS[k].box).hidden)popOpen(k,false);colourPop(false);galOpen(false);}
 // the colour pop-up borrows the palettes too while the panel is away: recent colours first, then the tile's own
@@ -227,7 +227,7 @@ $('brushLib').onclick=()=>galOpen();
 // The chips narrow the tab down; a search looks through all three.
 const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g']],
   ['Slide and turn','no mirrors: every edge can move',['p1','p2','p3','p4','p6','fp3','fp6','qp4','qp4d','tp1','tp2']],
-  ['With mirrors','blue ones are flipped over; mirror edges stay straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg','tpgg','tpgg2']],
+  ['With flips','blue ones are flipped over; an edge on a mirror line stays straight',['pg','pgg','pm','cm','pmg','cmm','p4g','p31m','fp31m','tpg','tpgg','tpgg2']],
   ['Strips','repeat one way, with a free top and bottom',['p111','p1a1','p1m1','p112','p2mg','p11m','p2mm']],
   ['Kaleidoscopes','fixed shapes, for painting',['pmm','p4m','qp4m','p3m1','p6m','fp6m']],
   ['Exact shapes','true straight sides, at any angle',['x4612','x31212','x3464','x33336','x33434','xcairo','xfloret','xkites']],
@@ -235,7 +235,7 @@ const REP_GROUPS=[['Popular','good ones to start with',['p1','p2','p4','p6','p4g
   ['Never repeating','the pattern never comes round again',['spectre','hat','penrose','kite','ab','bee'].map(k=>'aper:'+k)]];
 // Unsculptables: the one-tile kaleidoscopes, whose shape cannot change (they stay in Two tiles too, where they can be sculpted).
 // repPeek is the tab pressed on purpose (a tab can be looked at without changing the design); picking a card or opening the library clears it.
-const REP_TABS={1:['Popular','Slide and turn','With mirrors','Strips'],2:['Pairs','Slide and turn','With mirrors','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
+const REP_TABS={1:['Popular','Slide and turn','With flips','Strips'],2:['Pairs','Slide and turn','With flips','Kaleidoscopes'],never:['Never repeating'],fixed:['Kaleidoscopes','Exact shapes']};
 let repPeek='';
 function repTabsSync(){const t=repTab();   // the tab buttons follow the tab shown
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===t));
@@ -297,7 +297,7 @@ function pickRepeat(key){
   }
   }finally{repPicking=false;mineHold=false;
     // (a pair is picked without symChange: the tile it took the place of is on offer too)
-    if(mineBefore&&mineBefore.work&&!aperOn()&&!lastMade&&(S.sym!==mineBefore.sym||S.count!==mineBefore.count)&&plainNow())lastMade=mineBefore;
+    if(mineBefore&&mineBefore.work&&!aperOn()&&a==='pair'&&plainNow()){lastMade=mineBefore;sayNewKind(galleryDocs.get(mineBefore.t[DOC])?.id);mineSync();}
     mineBefore=null;mineSync();}
   repSync();
 }
@@ -310,7 +310,7 @@ function repShow(){
     for(const k of keys){
       const i=repInfo(k),b=document.createElement('button'),img=new Image(),n=document.createElement('span'),d=document.createElement('span'),m=document.createElement('small');
       b.dataset.rep=k;b.title=i.tip;img.src=REPEAT_PICS[k];img.alt='';n.className='rNick';n.textContent=i.top;if(!i.nick)b.classList.add('rOwn');d.className='rName';d.textContent=i.mid;m.textContent=i.maths;b.append(img,n,d,m);
-      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head).toLowerCase().replace(/&/g,'and');
+      b.dataset.words=(i.top+' '+i.mid+' '+i.maths+' '+i.orb+' '+i.was+' '+k+' '+i.tip+' '+head+(head==='With flips'?' mirrors':'')).toLowerCase().replace(/&/g,'and');
       b.onclick=()=>pickRepeat(k);b.onmouseenter=b.onfocus=()=>repTell(k);b.onmouseleave=b.onblur=()=>repTell();g.append(b);
     }
     s.append(h,g);box.append(s);

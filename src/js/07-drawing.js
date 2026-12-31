@@ -96,6 +96,9 @@ function repeatArt(c,M,dpr,sh,paths,Ly){
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Ly.op;c.globalCompositeOperation=compOf(Ly.blend);
   c.fillStyle=pat;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
+// Are the lines between tiles shown? The Lines switch and the eye button (guides) both hide them: on screen and in every
+// picture of the pattern that is saved or printed (not the colouring page, which is always outlined, or My designs).
+function linesShown(){return guides&&$('lines').checked;}
 function render(c,M,W,H,dpr,opts={}){
   const set=g=>{c.setTransform(dpr,0,0,dpr,0,0);c.transform(M.a,M.b,M.c,M.d,M.e,M.f);if(g)c.transform(...g);};
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
@@ -177,7 +180,7 @@ function draw(hoverOnly){
   }
   const spv=spiralOn();
   if(!hit){
-    if(!spv)render(ctx,M,W,H,dpr,{lines:guides&&$('lines').checked,centre:guides&&!showSt,morph:$('morph').checked,single});
+    if(!spv)render(ctx,M,W,H,dpr,{lines:linesShown(),centre:guides&&!showSt,morph:$('morph').checked,single});
     else if(!spiralScene(W,H,dpr))return;
     if(key){  // a pointing frame: keep this scene for the next one
       if(!sceneCv)sceneCv=document.createElement('canvas');
@@ -189,7 +192,7 @@ function draw(hoverOnly){
   if(spv&&spiral.kind==='solid'){ctx.setTransform(dpr,0,0,dpr,0,0);solidOverlay(ctx,W,H);return;}   // (07c) the marks, bent over the faces
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(showSt&&!spv){$('cBar').hidden=true;showDraw(ctx,M);return;}
-  if(!spv&&S.count===2&&guides&&$('lines').checked&&!$('morph').checked&&!hideLabels){
+  if(!spv&&S.count===2&&linesShown()&&!$('morph').checked&&!hideLabels){
     ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;

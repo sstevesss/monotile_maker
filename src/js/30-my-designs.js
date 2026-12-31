@@ -6,6 +6,11 @@
 // 'monotile-gallery'), so "Save" updates that entry. Opening a file or a starter, or New, forgets it.
 // var, not let: syncPage and syncControls (in earlier files) call gallerySync while the page starts, before this runs
 var galleryDb=null,galleryCur={},galleryList=null;
+// Changing the repeat never loses a tile (reviews/20f): every design a change of kind puts on screen has a number (S[DOC]).
+// galleryDoc: the number the editor is joined to, per key. galleryDocs: what a number was joined to when it was left
+// {id, sig, base, meta}. galleryShut: the number on screen when the editor was taken off it (New, a file), so that the
+// same state does not join it again. galleryGone: entries deleted, never brought back by joining. galleryBad: writes that failed.
+var galleryDoc={},galleryShut={},galleryDocs=new Map(),galleryDocN=0,galleryGone_=new Set(),galleryBad=new Set();
 try{galleryCur=JSON.parse(localStorage.getItem('monotile-gallery'))||{};}catch(e){}
 function galleryDB(){
   return galleryDb||(galleryDb=new Promise((ok,no)=>{
@@ -30,6 +35,7 @@ const GALLERY_FAIL='My designs cannot be used in this browser (it may be in priv
 const galleryKey=()=>aperOn()?'aper':'tiles'+S.count;
 // lost: the design is being replaced (New, opening something): remember the entry, so Undo back joins it up again
 function galleryForget(key,lost){
+  if(lost){galleryRemember(key);if(galleryDoc[key]!==undefined&&key===galleryKey())galleryShut[key]=S[DOC];delete galleryDoc[key];}
   if(galleryCur[key]){if(galleryReady&&galleryWritten[key])galleryLost[key]={id:galleryCur[key],sig:galleryWritten[key]};delete galleryCur[key];galleryKeep();}
   if(galleryReady)delete galleryBase[key];
   gallerySync();
@@ -40,6 +46,38 @@ function gallerySync(){
   if(!galleryList||!$('desWin').open)return;
   const cur=galleryCur[galleryKey()];
   for(const c of $('gList').children)if((c.dataset.id===cur)!==(c.getAttribute('aria-current')==='true'))c.setAttribute('aria-current',c.dataset.id===cur);
+}
+function galleryRemember(key){
+  const d=galleryDoc[key];if(d===undefined)return;const old=galleryDocs.get(d);
+  // (tileMeta belongs to the editor on screen: for another key, keep what was known)
+  galleryDocs.set(d,{id:galleryCur[key],sig:galleryWritten[key],base:galleryBase[key],meta:key===galleryKey()?tileMeta:old&&old.meta});
+}
+// a number for the design on screen
+function galleryTag(){
+  const key=galleryKey();
+  if(S[DOC]===undefined)S[DOC]=galleryDoc[key]===undefined?galleryDoc[key]=++galleryDocN:galleryDoc[key];
+  else{galleryDocSync(key);if(galleryDoc[key]===undefined)galleryDoc[key]=S[DOC];}
+}
+const galleryNewDoc=()=>{S[DOC]=++galleryDocN;};
+// Before a change of kind replaces the design on screen: keep it now, and take the editor off its entry. What is made on the
+// new kind gets an entry of its own, once it is changed. Returns the entry it was in (if any).
+function galleryLeave(){
+  if(!galleryReady)return null;
+  galleryFlush();galleryTag();
+  const key=galleryKey(),id=galleryCur[key];galleryForget(key,true);return id||null;
+}
+// The design on screen is another one than the editor is joined to (Undo, Redo, going back to a kind): join its own
+// entry, or none. A state without a number stays where it is.
+function galleryDocSync(key){
+  const d=S&&S[DOC];
+  if(key==='aper'||d===undefined||d===galleryDoc[key]||d===galleryShut[key])return;
+  delete galleryShut[key];galleryRemember(key);
+  const r=galleryDocs.get(d),id=r&&r.id&&!galleryGone_.has(r.id)?r.id:null;
+  galleryDoc[key]=d;
+  if(id){galleryCur[key]=id;if(r.sig===undefined)delete galleryWritten[key];else galleryWritten[key]=r.sig;galleryBase[key]=r.sig;}
+  else{delete galleryCur[key];delete galleryWritten[key];if(r)galleryBase[key]=r.base;else delete galleryBase[key];}
+  if(r&&r.meta)tileMeta=r.meta;else if(!id)tileMeta={...tileMeta,name:undefined};
+  galleryState='';galleryKeep();if(id)galleryRename_(id);gallerySync();
 }
 function galleryKeep(){try{localStorage.setItem('monotile-gallery',JSON.stringify(galleryCur));}catch(e){}}
 // a small picture of what is on screen: the tile editor draws the pattern afresh, the aperiodic one is cropped
@@ -116,7 +154,7 @@ function galleryDelete(e){
     try{
       // the design on screen stops being kept there (a later change makes a new entry)
       for(const k in galleryCur)if(galleryCur[k]===e.id){galleryForget(k);delete galleryLost[k];galleryBase[k]=gallerySig();}
-      await galleryDel(e.id);
+      galleryGone_.add(e.id);await galleryDel(e.id);
       clearTimeout(galleryGone&&galleryGone.timer);
       galleryGone={e,timer:setTimeout(()=>{galleryGone=null;$('gUndo').hidden=true;},10000)};
       $('gUndoText').textContent=`Deleted "${e.name}".`;$('gUndo').hidden=false;
@@ -126,7 +164,7 @@ function galleryDelete(e){
 }
 $('gUndoBtn').onclick=async()=>{
   const g=galleryGone;if(!g)return;clearTimeout(g.timer);galleryGone=null;$('gUndo').hidden=true;
-  try{await galleryPut(g.e);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
+  try{await galleryPut(g.e);galleryGone_.delete(g.e.id);gallerySay('"'+g.e.name+'" is back');galleryShow();}catch(err){gallerySay(GALLERY_FAIL);}
 };
 const galleryWhen=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 // fill the page: the Save buttons, then one card per entry, newest first
@@ -188,7 +226,9 @@ function galleryAuto(){
   // the starting point of a design just opened is taken now, before its first change (else that change would be the
   // starting point, and not be kept)
   if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
-  // after Undo or Redo across a replacement, join the design on screen to its own entry at once
+  // after Undo or Redo across a change of kind or a replacement, join the design on screen to its own entry at once
+  galleryDocSync(galleryKey());
+  if(galleryBase[galleryKey()]===undefined)try{galleryBase[galleryKey()]=gallerySig();}catch(e){}
   if(galleryLost[galleryKey()])try{galleryRelink(galleryKey(),gallerySig());}catch(e){}
   clearTimeout(galleryTimer);galleryTimer=setTimeout(galleryRun,2000);
   galleryPending=galleryKey();galleryStatus();  // the sign says Saving until it is really written
@@ -204,7 +244,7 @@ function galleryRun(){
 function galleryFlush(){
   clearTimeout(galleryTimer);
   if(!galleryReady||timer||tourHolds)return null;
-  const key=galleryKey();let sig,gd;galleryPending='';
+  const key=galleryKey();let sig,gd;galleryPending='';galleryDocSync(key);
   try{gd=galleryDesign();sig=gallerySig(gd);}catch(e){return null;}  // (the design is packed once, for the check and for the entry)
   let id=galleryCur[key];
   if(galleryRelink(key,sig))return null;
@@ -221,17 +261,18 @@ function galleryFlush(){
     const name=old?old.name:(key==='aper'?aper.meta.name:tileMeta.name)||await galleryNewName();
     const w=JSON.parse(now.data);w.meta.name=name;if(old)w.meta.created=old.created;
     await galleryPut({...now,id,created:old?old.created:now.created,name,data:JSON.stringify(w)});
+    galleryBad.delete(id);
     if(!galleryAsked&&navigator.storage&&navigator.storage.persist){galleryAsked=true;navigator.storage.persist().catch(()=>{});}
     if(galleryCur[key]===id)galleryNameHere(name,id);
     if(galleryWriting===key)galleryWriting='';if(galleryKey()===key)galleryStatus(galleryPending===key?'saving':'saved');
     galleryShow();
-  })().catch(()=>{if(galleryWriting===key)galleryWriting='';if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
+  })().catch(()=>{galleryBad.add(id);if(galleryWriting===key)galleryWriting='';if(galleryWritten[key]===sig)delete galleryWritten[key];if(galleryKey()===key)galleryStatus('failed');});
   galleryBusy=Promise.all([galleryBusy,job]).then(()=>{});return job;
 }
 // the design on screen is the one an entry was taken off (Undo after New or opening something): join them again,
 // and remember the entry it leaves, so Redo joins that one back
 function galleryRelink(key,sig){
-  const lost=galleryLost[key];if(!lost)return false;
+  const lost=galleryLost[key];if(!lost||lost.id&&galleryGone_.has(lost.id))return false;
   // a design without an entry of its own (a plain tile after New): remember it too, so Redo does not leave it joined to
   // the old design's entry (which the next autosave would then write over)
   if(lost.sig!==sig){if(!galleryCur[key])lost.bare=sig;return false;}
@@ -243,6 +284,7 @@ function galleryRelink(key,sig){
     galleryState='';gallerySync();return true;
   }
   galleryCur[key]=lost.id;galleryKeep();galleryWritten[key]=galleryBase[key]=sig;
+  if(S&&S[DOC]!==undefined&&key!=='aper'){galleryDoc[key]=S[DOC];delete galleryShut[key];}
   if(prev)galleryLost[key]=prev;else delete galleryLost[key];
   galleryRename_(lost.id);galleryStatus('saved');gallerySync();return true;
 }

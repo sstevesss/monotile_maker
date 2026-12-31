@@ -4073,9 +4073,9 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     cards = page.evaluate("""[...document.querySelectorAll('#symCards h3.grp')].map(h=>[h.childNodes[0].textContent,
       [...(h.closest('details')?h.closest('details').querySelector('.cards'):h.nextElementSibling).querySelectorAll('[data-sym]')].map(b=>b.dataset.sym+':'+b.textContent.trim())])""")
     folded = not kal_folded
-    check("the picture cards come in three groups (no mirrors, with mirrors, kaleidoscopes folded shut), with their plain names",
+    check("the picture cards come in three groups (no mirrors, with flips, kaleidoscopes folded shut), with their plain names",
           cards == [["Slide and turn", ["p1:Slides only", "p2:Half turns", "p3:Third turns", "p4:Quarter turns", "p6:Sixth turns", "fp3:Fine third turns", "fp6:Fine sixth turns", "qp4:Fine quarter turns", "qp4d:Diamond quarter turns", "tp1:Hexagon slides", "tp2:Hexagon half turns"]],
-                    ["With mirrors", ["pg:Flip-slides", "pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
+                    ["With flips", ["pg:Flip-slides","pgg:Crossed flip-slides", "pm:Mirror strips", "cm:Staggered mirrors",
                                       "pmg:Mirror strips + half turns", "cmm:Staggered mirror boxes",
                                       "p4g:Quarter turns + mirrors", "p31m:Third turns + mirrors", "fp31m:Fine third turns + mirrors", "tpg:Hexagon flip-slides", "tpgg:Hexagon crossed flips", "tpgg2:Hexagon flips + half turns"]],
                     ["Kaleidoscopes", ["pmm:Mirror boxes", "p4m:8-way kaleidoscope", "qp4m:Fine 8-way kaleidoscope", "p3m1:6-way kaleidoscope", "p6m:12-way kaleidoscope", "fp6m:Fine 12-way kaleidoscope"]]] and folded is False, [cards, folded])
@@ -9428,9 +9428,9 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     tab1b = [pop.evaluate(SHOWN), pop.evaluate("$('repFind').value")]
     check("search and the chips narrow the library", "pmg" in found and "cmm" in found and "p1" not in found and none and pairs == 8 and "p2" in across, [found, none, pairs, across])
     check("One tile, Two tiles and Never repeating are tabs: each shows only its own kinds, from the top, and pressing one puts a search or chip away",
-          not any(":" in k for k in tab1[0]) and {"p1", "p4g"} <= set(tab1[0]) and not ({"pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"} & set(tab1[0])) and tab1[1] == ["All", "Slide and turn", "With mirrors", "Strips"]
+          not any(":" in k for k in tab1[0]) and {"p1", "p4g"} <= set(tab1[0]) and not ({"pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"} & set(tab1[0])) and tab1[1] == ["All", "Slide and turn", "With flips", "Strips"]
           and "p1" in tab2[0] and "p4m" not in tab2[0] and "p6m" not in tab2[0] and not any(k.startswith("aper") for k in tab2[0])
-          and tab2[1] == ["All", "Pairs", "Slide and turn", "With mirrors", "Kaleidoscopes"] and tab2[2:] == [0, "Pairs"] and again
+          and tab2[1] == ["All", "Pairs", "Slide and turn", "With flips", "Kaleidoscopes"] and tab2[2:] == [0, "Pairs"] and again
           and len(tab3[0]) == 6 and all(k.startswith("aper:") for k in tab3[0]) and tab3[1] == [] and tab1b == [tab1[0], ""], [tab1, tab2, again, tab3, tab1b])
     # the fourth tab, Unsculptables: the six kaleidoscopes, a note, and a look at the tab changes nothing in the design
     six = ["pmm", "p4m", "qp4m", "p3m1", "p6m", "fp6m"]
@@ -14014,7 +14014,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("$('xwin').close()")
     check("strips: the picture of the view, the colouring page, the tile picture and the SVG outline all download", all(v.startswith("monotile") for v in labs.values()), labs)
     sizes = page.evaluate("()=>{const a=GRIDS.find(g=>g.strip);return a.sizes}")
-    check("strips: the cards are in the Repeat library (group Strips, between With mirrors and Kaleidoscopes), searchable, and the Find anything list has them", page.evaluate("REP_GROUPS.map(g=>g[0]).join()").find("With mirrors,Strips,Kaleidoscopes") > 0 and
+    check("strips: the cards are in the Repeat library (group Strips, between With flips and Kaleidoscopes), searchable, and the Find anything list has them", page.evaluate("REP_GROUPS.map(g=>g[0]).join()").find("With flips,Strips,Kaleidoscopes") > 0 and
           page.evaluate("cmdAll().filter(c=>c.small.startsWith('Way to repeat')&&/frieze/.test(c.words)).length") == len(STRIPS), page.evaluate("REP_GROUPS.map(g=>g[0]).join()"))
     check("no errors in the browser console (strips)", not errors, errors[:3])
 
@@ -16566,7 +16566,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         fresh_ = _json.loads(page.evaluate(B_ALL))
         said = page.evaluate("$('status').textContent")
         btn = page.locator("#mineBack")
-        ok = btn.is_visible() and "Yours is safe." in said and bool(btn.get_attribute("title"))
+        ok = btn.is_visible() and "New kind, fresh shape." in said and bool(btn.get_attribute("title"))
         if ok:
             btn.click()
             page.wait_for_timeout(150)
@@ -16594,7 +16594,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.evaluate("pickRepeat('p4')")
     x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
     b_drag(x, y, nx * 45, ny * 45)
-    check("phase 20b: the button goes once the new tile is changed", not page.locator("#mineBack").is_visible(), page.evaluate("$('status').textContent"))
+    check("phase 20b: the button stays after the first change of the new tile (it goes at the sixth, visitor fixes 1)", page.locator("#mineBack").is_visible(), page.evaluate("$('status').textContent"))
     # an ordinary step leaves the sliders alone
     b_set("p1")
     x, y, nx, ny, _ = page.evaluate(B_SIDES, .3)[0]
@@ -16669,7 +16669,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     page.click("#mineBack")
     back = _json.loads(page.evaluate(B_ALL))
     check("phase 20b fix 2: with the list closed it sits by Undo, and gives the tile back", beside and back == mine and not page.evaluate(BTN), [beside, mine[1:], back[1:]])
-    for name, js in (("Surprise me", "$('surprise').click()"), ("opening a file", "openFile(JSON.stringify(project()),'a.json')"), ("an edit", None)):
+    for name, js in (("Surprise me", "$('surprise').click()"), ("opening a file", "openFile(JSON.stringify(project()),'a.json')"), ("Reset to a plain tile", "$('reset').onclick()")):
         b_made()
         page.evaluate("pickRepeat('p6')")
         if js:
@@ -16958,6 +16958,318 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
       return bad;}""")
     check("Fit my shape's look-up names the same cell as lookup does, in every kind of repeat", not fl, fl)
     check("no errors in the browser console (quicker sums)", not errors, errors[:3])
+
+    # ----- visitor fixes 1 (reviews/20f): changing the repeat never loses a tile in My designs
+    V_CLEAR = """async()=>{if(tour)tourEnd();await galleryBusy;galleryReady=false;await galleryDo('readwrite',st=>st.clear());localStorage.clear();localStorage.setItem('monotile-hello','1');Storage.prototype.setItem=()=>{};}"""
+    V_ALL = """async()=>{galleryFlush();await galleryBusy;return (await galleryAll()).map(e=>{const d=JSON.parse(e.data).design;return [e.id,d.sym+':'+d.count,JSON.stringify([d.s,d.h,(d.art||[]).length||0])];});}"""
+    V_NOW = "JSON.stringify([S.sym,S.count,S.s,S.h])"
+
+    def v_start():
+        page.evaluate(V_CLEAR)
+        page.reload()
+        page.wait_for_timeout(500)
+
+    def v_edit():
+        # a real push by the page's own brush, on a side that can move
+        page.evaluate("""()=>{for(let i=0;i<40;i++){const b=copy(S);let ok=false;for(let j=0;j<8&&!ok;j++){const w=copy(S);if(mutate(6))ok=true;else load(w);}
+          if(ok&&!cellsSame(S,b)){remember(b);cache=null;refresh();return true;}load(b);}throw new Error('no edit');}""")
+
+    def v_pick(k):
+        page.evaluate("k=>pickRepeat(k)", k)
+        page.wait_for_timeout(60)
+
+    def v_all():
+        return page.evaluate(V_ALL)
+
+    def v_has(rows, entry, state):
+        return any(r[0] == entry[0] and r[2] == state for r in rows)
+
+    def v_status():
+        return page.evaluate("$('status').textContent")
+
+    v_start()
+    v_edit()
+    a = v_all()
+    v_pick("p6")
+    page.wait_for_timeout(200)
+    said = v_status()
+    v_edit()
+    b = v_all()
+    page.wait_for_timeout(900)   # (the autosave that brings the screen back)
+    check("visitor fixes 1: after a change of kind and an edit, both designs are in My designs, the old one untouched", len(a) == 1 and len(b) == 2 and a[0] in b, [len(a), [r[1] for r in b]])
+    check("visitor fixes 1: the note says yours is kept in My designs", "New kind, fresh shape. Yours is kept in My designs." in said, said)
+    page.reload()
+    page.wait_for_timeout(600)
+    c = v_all()
+    check("visitor fixes 1: both are still there after a reload", sorted(c) == sorted(b), [[r[1] for r in c]])
+
+    # back through the Repeat list: the old entry again, never a copy
+    v_start()
+    v_edit()
+    a = v_all()
+    v_pick("p6")
+    v_edit()
+    b = v_all()
+    e2 = [r for r in b if r[0] != a[0][0]]
+    v_pick("p1")
+    v_edit()
+    c = v_all()
+    now = page.evaluate("galleryCur.tiles1")
+    check("visitor fixes 1: back through the list, an edit changes the first entry; still two, the second untouched",
+          len(c) == 2 and now == a[0][0] and bool(e2) and e2[0] in c, [len(c), now, a[0][0], [r[1] for r in c]])
+    # back through Get mine back
+    v_start()
+    v_edit()
+    a = v_all()
+    mine = page.evaluate(V_NOW)
+    v_pick("p6")
+    v_edit()
+    b = v_all()
+    page.click("#mineBack")
+    page.wait_for_timeout(150)
+    same_ = page.evaluate(V_NOW) == mine
+    v_edit()
+    c = v_all()
+    check("visitor fixes 1: back through Get mine back, the same entry again; what was made on the new kind stays",
+          same_ and len(c) == 2 and page.evaluate("galleryCur.tiles1") == a[0][0] and [r for r in b if r[0] != a[0][0]][0] in c, [same_, len(b), len(c)])
+
+    # Undo and Redo across the change, then an edit
+    v_start()
+    v_edit()
+    v_edit()
+    a = v_all()
+    v_pick("p6")
+    v_edit()
+    v_edit()
+    b = v_all()
+    b2 = [r for r in b if r[0] != a[0][0]][0]
+    page.evaluate("undo();undo();undo()")
+    on_a = page.evaluate("[S.sym,galleryCur.tiles1||null]")
+    v_edit()
+    c = v_all()
+    check("visitor fixes 1: Undo across the change joins the first entry again; an edit there leaves the second alone",
+          on_a == ["p1", a[0][0]] and len(c) == 2 and b2 in c, [on_a, len(c)])
+    v_start()
+    v_edit()
+    a = v_all()
+    v_pick("p6")
+    v_edit()
+    v_edit()
+    b = v_all()
+    b2 = [r for r in b if r[0] != a[0][0]][0]
+    page.evaluate("undo();undo();undo();redo();redo();redo()")
+    on_b = page.evaluate("[S.sym,galleryCur.tiles1||null]")
+    c = v_all()
+    check("visitor fixes 1: Redo across the change joins the second entry again, both as they were",
+          on_b == ["p6", b2[0]] and sorted(c) == sorted(b), [on_b, len(c)])
+    # three kinds in a row, then all the way back by Undo
+    v_start()
+    v_edit()
+    v_pick("p6")
+    v_edit()
+    v_pick("p4")
+    v_edit()
+    b = v_all()
+    page.evaluate("undo();undo();undo();undo()")
+    v_edit()
+    c = v_all()
+    check("visitor fixes 1: three kinds, Undo back to the first and edit: the other two entries are untouched",
+          len(b) == 3 and len(c) == 3 and all(r in c for r in b if r[1] != "p1:1"), [[r[1] for r in b], [r[1] for r in c], sum(r in c for r in b)])
+
+    # ten kinds tried without changing any
+    v_start()
+    v_edit()
+    a = v_all()
+    for k in ("p6", "p2", "p3", "p4", "pg", "pgg", "tp2", "p31m", "p111", "cm", "p1"):
+        v_pick(k)
+    c = v_all()
+    check("visitor fixes 1: ten kinds tried and nothing changed: nothing added, nothing written over", c == a, [len(a), [r[1] for r in c]])
+    v_start()
+    for k in ("p6", "p4", "p3", "pg", "p1"):
+        v_pick(k)
+    check("visitor fixes 1: untouched kinds from a plain start add nothing", v_all() == [], [r[1] for r in v_all()])
+
+    # one and two tiles, and a ready pair
+    v_start()
+    v_edit()
+    a = v_all()
+    page.evaluate("""document.querySelector('[data-mode="2"]').click()""")
+    v_edit()
+    b = v_all()
+    two = [r for r in b if r[1].endswith(":2")]
+    v_pick("p6")
+    v_edit()
+    c = v_all()
+    check("visitor fixes 1: two tiles and a new kind with two: each has its own entry", len(b) == 2 and len(c) == 3 and a[0] in c and two and two[0] in c, [[r[1] for r in c]])
+    fam = page.evaluate("[...$('family').options].map(o=>o.value).filter(Boolean)[0]")
+    page.evaluate("""f=>{$('sym').value='p1';symChange('p1',2)}""", fam)
+    v_edit()
+    before = v_all()
+    v_pick("pair:" + fam)
+    v_edit()
+    d = v_all()
+    check("visitor fixes 1: a ready pair picked over an edited two-tile design leaves it in My designs", len(d) == len(before) + 1 and all(r in d for r in before), [len(before), len(d), [r[1] for r in d]])
+    page.evaluate("""document.querySelector('[data-mode="1"]').click()""")
+    v_edit()
+    e = v_all()
+    check("visitor fixes 1: back to one tile, an edit changes the one-tile entry only", len(e) == len(d) and sum(r in e for r in d) == len(d) - 1 and page.evaluate("galleryCur.tiles1") == a[0][0], [len(d), len(e)])
+
+    # the Solid view's button
+    v_start()
+    v_edit()
+    a = v_all()
+    page.evaluate("()=>{spiral.kind='one';spiralSet(true);}")
+    page.wait_for_timeout(400)
+    page.click("[data-spkind=solid]")
+    page.click("#spNoneGo")
+    page.click('#repList [data-rep="p4"] >> nth=0')
+    page.wait_for_timeout(200)
+    page.evaluate("popsClose();spiralSet(false)")
+    v_edit()
+    c = v_all()
+    check("visitor fixes 1: the Solid view's Choose one that turns keeps the old tile", len(c) == 2 and a[0] in c, [[r[1] for r in c]])
+
+    # an entry deleted meanwhile is not brought back
+    v_start()
+    v_edit()
+    a = v_all()
+    v_pick("p6")
+    page.evaluate("async()=>{openDesigns();galleryDelete((await galleryAll())[0]);}")
+    page.wait_for_timeout(200)
+    page.click("#askYes")
+    page.wait_for_timeout(200)
+    page.evaluate("$('desWin').close()")
+    v_pick("p1")
+    c = v_all()
+    v_edit()
+    d = v_all()
+    check("visitor fixes 1: a deleted entry is not brought back by going back; a change there makes a new one", c == [] and len(d) == 1 and d[0][0] != a[0][0], [len(c), len(d)])
+
+    # Get mine back through five edits on the new kind
+    v_start()
+    v_edit()
+    mine = page.evaluate(V_NOW)
+    a = v_all()
+    v_pick("p6")
+    shown = []
+    for i in range(6):
+        v_edit()
+        shown.append(page.locator("#mineBack").is_visible())
+    check("visitor fixes 1: Get mine back stays through five edits on the new kind and goes at the sixth", shown == [True] * 5 + [False], shown)
+    v_pick("p1")
+    v_pick("p4")
+    v_edit()
+    page.evaluate("document.querySelector('#mineBack').hidden||1")
+    v_start()
+    v_edit()
+    mine = page.evaluate(V_NOW)
+    a = v_all()
+    v_pick("p6")
+    for i in range(3):
+        v_edit()
+    page.click("#mineBack")
+    page.wait_for_timeout(150)
+    c = v_all()
+    check("visitor fixes 1: Get mine back works after three edits, and the new one stays in My designs",
+          page.evaluate(V_NOW) == mine and len(c) == 2 and a[0] in c, [page.evaluate(V_NOW) == mine, [r[1] for r in c]])
+
+    # keeping failed: the note does not claim it
+    v_start()
+    page.evaluate("()=>{window.realPut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(){throw new Error('full')};}")
+    v_edit()
+    page.evaluate("async()=>{galleryFlush();await galleryBusy;}")
+    v_pick("p6")
+    page.wait_for_timeout(200)
+    said = v_status()
+    check("visitor fixes 1: when keeping failed the note does not say it is kept", "New kind, fresh shape." in said and "kept in My designs." not in said, said)
+    page.evaluate("()=>{IDBObjectStore.prototype.put=window.realPut;}")
+
+    # the note can be seen while the Repeat list is open
+    for w, h in ((1366, 768), (1280, 800), (390, 844)):
+        v_start()
+        page.set_viewport_size({"width": w, "height": h})
+        v_edit()
+        page.evaluate("popOpen('repeat',true)")
+        page.wait_for_timeout(200)
+        page.click('#repList [data-rep="p6"] >> nth=0')
+        page.wait_for_timeout(400)
+        seen = page.evaluate("""()=>{const st=$('status'),s=st.querySelector('span');if(!s)return 'no note';st.style.pointerEvents='auto';const r=s.getBoundingClientRect(),
+          at=[[.1,.5],[.5,.5],[.9,.5]].map(([x,y])=>document.elementFromPoint(r.left+r.width*x,r.top+r.height*y));st.style.pointerEvents='';
+          return !$('repPop').hidden&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&at.every(e=>e&&st.contains(e));}""")
+        check(f"visitor fixes 1: at {w}x{h} the note is seen with the Repeat list open", seen is True, seen)
+        page.evaluate("popsClose()")
+    page.set_viewport_size({"width": 809, "height": 850})
+    check("no errors in the browser console (visitor fixes 1)", not errors, errors[:3])
+
+    # ----- visitor fixes 2 to 5 (reviews/20f): sides never cross, saved pictures follow the eye, eight boxes speak, the flips heading
+    # 2: a guard, not a fix (no two sides were found to cross): many dots and Random edges on every never-repeating kind, then
+    # every pair of near outline pieces is tried. Sides meeting at a shared corner are how the tiles fit, not a crossing.
+    v_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    v_mark = "return {get on(){return on;},"
+    check("visitor fixes 2: the place to look into the never-repeating editor is still there", v_html.count(v_mark) == 1)
+    import tempfile as _tf2, pathlib as _pl2
+    v_dir = _tf2.TemporaryDirectory()
+    v_file = _pl2.Path(v_dir.name) / "index.html"
+    v_file.write_text(v_html.replace(v_mark, "window.__ap=()=>({D,shape,model,moveDot,E});" + v_mark), encoding="utf-8")
+    v_page = page.context.browser.new_page(viewport={"width": 1100, "height": 800})
+    v_errs = []
+    v_page.on("pageerror", lambda e: v_errs.append(str(e)))
+    v_page.add_init_script("localStorage.setItem('monotile-hello','1');window.noIdeaTip=1")
+    v_page.goto(v_file.as_uri())
+    v_page.wait_for_timeout(600)
+    V_CROSS = r"""()=>{const {shape,model}=__ap(),C=model.centre,segs=[],g=new Map(),far=q=>Math.hypot(q.c[0]-C[0],q.c[1]-C[1]);
+      model.tiles.slice().sort((a,b)=>far(a)-far(b)).slice(0,60).forEach((q,ti)=>{const t=q.t,P=shape[q.k].def.map(p=>[t[0]*p[0]+t[2]*p[1]+t[4],t[1]*p[0]+t[3]*p[1]+t[5]]);P.forEach((p,i)=>segs.push([p,P[(i+1)%P.length]]));});
+      segs.forEach((s,n)=>{for(let x=Math.floor(Math.min(s[0][0],s[1][0])*2);x<=Math.floor(Math.max(s[0][0],s[1][0])*2);x++)for(let y=Math.floor(Math.min(s[0][1],s[1][1])*2);y<=Math.floor(Math.max(s[0][1],s[1][1])*2);y++){const k=x+','+y;(g.get(k)||g.set(k,[]).get(k)).push(n);}});
+      const side=(p,q,r)=>{const v=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return Math.abs(v)<1e-6*Math.hypot(q[0]-p[0],q[1]-p[1])?0:v;};
+      let n=0;for(const l of g.values())for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const [p,q]=segs[l[i]],[r,s]=segs[l[j]];if(side(p,q,r)*side(p,q,s)<0&&side(r,s,p)*side(r,s,q)<0)n++;}return n;}"""
+    for kind in ("spectre", "penrose", "kite", "ab"):
+        v_page.evaluate("k=>{pickRepeat('aper:'+k);popsClose();}", kind)
+        v_page.wait_for_timeout(500)
+        worst, moved = 0, 0
+        for it in range(18):
+            moved += v_page.evaluate("""it=>{const was=JSON.stringify(__ap().D);if(it%3===0)$('arandom').click();else for(let j=0;j<5;j++){const a=__ap(),m=a.E().pts.length;if(m)a.moveDot(Math.random()*m|0,-.15+Math.random()*1.3,(Math.random()-.5)*1.3);}
+              return JSON.stringify(__ap().D)!==was?1:0;}""", it)
+            worst = max(worst, v_page.evaluate(V_CROSS))
+        check(f"visitor fixes 2: {kind}: hard pushes and Random edges leave no two sides crossing", worst == 0 and moved >= 12, [worst, moved])
+    check("no errors in the browser console (visitor fixes 2)", not v_errs, v_errs[:3])
+    v_page.close()
+    v_dir.cleanup()
+
+    # 3: pictures have the outlines the screen has
+    page.evaluate("()=>{if(tour)tourEnd();localStorage.clear();localStorage.setItem('monotile-hello','1')}")
+    page.reload()
+    page.wait_for_timeout(500)
+    got = page.evaluate("""()=>{symChange('p4',1);const pic=()=>printCanvas(400,300,false,true).toDataURL(),svg=()=>svgText().includes('stroke="#15161c"'),page_=()=>printCanvas(400,300,true,true).toDataURL();
+      const on=pic(),onSvg=svg(),col=page_();$('lines').checked=false;const none=pic();$('lines').checked=true;toggleGuides();const off=pic(),offSvg=svg(),col2=page_();toggleGuides();
+      return [on!==off,off===none,onSvg,offSvg,col===col2,pic()===on];}""")
+    check("visitor fixes 3: with the eye off a saved picture has no outline pixels, with it on it has; the tile SVG follows; the colouring page stays outlined", got == [True, True, True, False, True, True], got)
+    got = page.evaluate("""()=>{pickRepeat('aper:spectre');popsClose();const a=()=>[aper.exports.patternSvg().includes('stroke="#15161c"'),aper.exports.tileSvg().includes('stroke="#15161c"')];
+      const on=a();$('guides').click();const off=a();$('guides').click();return [on,off];}""")
+    check("visitor fixes 3: the never-repeating SVGs follow the eye too", got == [[True, True], [False, False]], got)
+
+    # 4: no blank boxes among the eight
+    page.evaluate("()=>{localStorage.clear();localStorage.setItem('monotile-hello','1')}")
+    page.reload()
+    page.wait_for_timeout(500)
+    first = page.evaluate("()=>{symChange('p31m',1);characters();return [...$('grid').querySelectorAll('button[data-wait] .chNote')].map(e=>e.textContent)}")
+    page.wait_for_function("!$('grid').querySelector('[data-wait]')", timeout=60000)
+    boxes = page.evaluate("[...$('grid').querySelectorAll('button')].map(b=>[b.dataset.ch,b.getAttribute('aria-disabled'),b.querySelector('.chNote').textContent])")
+    none = [b for b in boxes if b[1] == "true"]
+    check("visitor fixes 4: a box still being worked out says Making", len(first) >= 6 and set(first) == {"Making…"}, first)
+    check("visitor fixes 4: a box that cannot be made says why in a few words, the others say nothing",
+          len(none) >= 1 and all(0 < len(b[2]) <= 24 for b in none) and all(not b[2] for b in boxes if b[1] != "true"), boxes)
+    page.evaluate("$('closeBreed').click()")
+
+    # 5: the heading says what is true, and searching "mirrors" still finds those kinds
+    page.evaluate("popOpen('repeat',true)")
+    page.fill("#repFind", "mirrors")
+    found = page.evaluate("[...$('repList').querySelectorAll('[data-rep]:not([hidden])')].map(b=>b.dataset.rep)")
+    heads = page.evaluate("REP_GROUPS.map(g=>g[0]+'|'+g[1])")
+    flips = page.evaluate("REP_GROUPS.find(g=>g[0]==='With flips')[2]")
+    check("visitor fixes 5: the group is With flips, and a search for mirrors still finds every kind in it",
+          "With flips|blue ones are flipped over; an edge on a mirror line stays straight" in heads and set(flips) <= set(found) and not any(h.startswith("With mirrors") for h in heads), [heads, sorted(set(flips) - set(found))])
+    page.evaluate("popsClose()")
+    check("no errors in the browser console (visitor fixes 3 to 5)", not errors, errors[:3])
 
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})

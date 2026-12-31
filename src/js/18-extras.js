@@ -76,7 +76,7 @@ function printCanvas(width,height,blank,fresh,keep){
   if(blank){x.fillStyle='#fff';x.fillRect(0,0,width,height);}
   freshCache=fresh?new Map():null;freshPx=0;
   const all=S.art;if(keep)S.art=all.filter(r=>r.g.k!=='fill');
-  try{render(x,M,width,height,1,{lines:blank||$('lines').checked,blank,keep,morph:!blank&&$('morph').checked,fresh});}
+  try{render(x,M,width,height,1,{lines:blank||linesShown(),blank,keep,morph:!blank&&$('morph').checked,fresh});}
   finally{S.art=all;for(const t of freshCache?freshCache.values():[])letGoCv(t);freshCache=null;freshPx=0;letGoCv(freshCv);letGoCv(strokePlane);}
   return c;
 }

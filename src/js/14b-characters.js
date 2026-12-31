@@ -199,8 +199,8 @@ function chView(c){const w=c.width,s=w*0.4/S.N,m=basis(val('rot')),M={a:m.a*s,b:
 function chBuild(){
   const grid=$('grid');if(grid.children.length)return;
   for(const name of CH_PLACES){
-    const b=document.createElement(name?'button':'div'),c=document.createElement('canvas'),t=document.createElement('span');c.width=c.height=name?240:320;
-    t.className='chName';t.textContent=name||'Your tile';b.append(c,t);grid.append(b);
+    const b=document.createElement(name?'button':'div'),c=document.createElement('canvas'),t=document.createElement('span'),o=document.createElement('span');c.width=c.height=name?240:320;
+    t.className='chName';t.textContent=name||'Your tile';o.className='chNote';b.append(c,o,t);grid.append(b);
     if(!name){b.id='chMid';continue;}
     b.title=name+': '+CHARACTERS[name].toLowerCase()+'. Click to make it your tile';b.dataset.ch=name;let touch=false;
     b.onpointerdown=e=>{touch=e.pointerType==='touch';};
@@ -215,12 +215,17 @@ function characters(){if(stripNo('Eight characters'))return;chSt.trail=[];chSt.s
 async function chRound(){
   const run=++chSt.run,K=0.2+0.08*val('wild');chSt.kids={};chShow(null,true);chTrail();
   cache=null;chView($('chMid').firstChild);
+  // until its turn comes a square says it is being made (not that it failed)
+  for(const name of CH_PLACES)if(name){const cell=chCell(name);cell.dataset.wait=1;cell.removeAttribute('aria-disabled');cell.querySelector('.chNote').textContent='Making…';}
   const why=S.curve&&S.curve.sig===cellSig()||curveTrace(cellSig())?'':cTraced.why;cache=null;
   for(const name of CH_PLACES){
     if(!name)continue;
     const kid=characterOf(name,K,chSt.seed),cell=chCell(name),before=copy(S);chSt.kids[name]=kid||{none:why&&name!=='Stretch'?why.replace('Curves need','This needs'):name==='Stretch'?'Tiles in this kind of repeat cannot come out longer.':'There is no room left for this one. Try less, or Other layouts.'};
     if(kid){load(kid.tile);cache=null;chView(cell.firstChild);load(before);cache=null;}
-    cell.setAttribute('aria-disabled',!kid);
+    else{const c=cell.firstChild;const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);}   // (not an older round's picture)
+    cell.setAttribute('aria-disabled',!kid);delete cell.dataset.wait;
+    // a few words in the square itself (the longer reason shows when it is pointed at)
+    cell.querySelector('.chNote').textContent=kid?'':name==='Stretch'?'Cannot get longer here':why?'Not on this tile':'No room on this tile';
     if(chSt.on===name)chShow(name,true);
     await new Promise(r=>setTimeout(r));if(run!==chSt.run||$('breed').hidden)return;
   }
