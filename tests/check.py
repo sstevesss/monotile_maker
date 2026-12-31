@@ -5071,10 +5071,10 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     sdrag_(bl[0], bl[1], 0, -high * 0.88)
     r = page.evaluate(SIDES)
     check("straight sides: a corner dragged almost the whole way up its mirror side leaves no hairline", straight(r) and not page.evaluate("doublesBack(curveNow())") and page.evaluate("!!S.curve"), r)
-    COVER = """()=>{const polys=curvePolys(S.curve);let bad=0,seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    COVER_STRAIGHT = """()=>{const polys=curvePolys(S.curve);let bad=0,seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
       for(let i=0;i<4000;i++){const c=[rnd()*G.W,rnd()*G.H];let hits=0;for(let s=0;s<S.count;s++)for(const op of G.ops)for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++){
         const q=ap(inv(comp([1,0,0,1,m*G.W,n*G.H],op)),...c);if(pip(q[0],q[1],polys[s].x,polys[s].y,polys[s].n))hits++;}if(hits!==1)bad++;}return bad;}"""
-    cov = page.evaluate(COVER)
+    cov = page.evaluate(COVER_STRAIGHT)
     check("straight sides: the copies leave no gaps and no overlaps", cov == 0, cov)
     # a corner added and removed again leaves the straight side it was put on
     page.evaluate("$('detail').value=32;fresh(32,'pmg',1);past=[];future=[];refresh();setSlider('zoom',22);panX=panY=0;setTool('curve')")
