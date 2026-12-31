@@ -446,7 +446,7 @@ function curveRemove(){
 function curveSmooth(on){
   const cur=selAnchor();if(!cur)return;
   const sm=cur.sm.slice();for(const [a,j] of pointOrbit(cur,cSel.i,cSel.j)){sm[a]=sm[a].slice();sm[a][j/3]=on;}
-  if(!on){curveKeep({...cur,sm});curveUi();return;}
+  if(!on){if(linesOn())sharpStraight(cur,sm);else curveKeep({...cur,sm});curveUi();return;}
   // line the two handles up through the point
   const r=rigCopy(rigOf(cur)),x=slotOf(r,cSel.i,cSel.j),A=rigPos(r,x),a=rigPos(r,x-1),b=rigPos(r,x+1);
   const v=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...v)||1,la=Math.hypot(A[0]-a[0],A[1]-a[1]),lb=Math.hypot(b[0]-A[0],b[1]-A[1]);

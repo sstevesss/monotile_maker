@@ -5208,6 +5208,39 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     sdrag_(m[0], m[1], 0, 40)
     said = page.evaluate("$('status').textContent")
     check("straight sides: dragging the middle of a straight side changes nothing and says so, naming the switch", "Straight lines is on" in said and "add a corner" in said and page.evaluate("past.length") == n, said)
+    # three smooth points in a row, the middle one made sharp: only the two pieces beside it go straight (owner, 2027-01-01)
+    PIECES = "S.curve.P.map(P=>{const o=[];for(let k=0;3*k+3<P.length;k++)o.push(pieceStraight(P,k)?1:0);return o.join('')})"
+    FLAGS = "S.curve.sm.map(f=>f.map(v=>v?1:0).join(''))"
+    KINK = """Math.max(0,...S.curve.P.flatMap((P,i)=>S.curve.sm[i].map((on,m)=>{if(!on||!m||3*m+1>=P.length)return 0;
+      const a=P[3*m-1],c=P[3*m],b=P[3*m+1],A=[c[0]-a[0],c[1]-a[1]],B=[b[0]-c[0],b[1]-c[1]];return Math.abs(Math.atan2(A[0]*B[1]-A[1]*B[0],A[0]*B[0]+A[1]*B[1]))*180/Math.PI})))"""
+    tile_("p1")
+    page.mouse.move(640, 420)
+    row = page.evaluate("""()=>{draw();const c=curveNow(),M=screen(),t=cFocus.t,b=cv.getBoundingClientRect(),q=c.lp[cFocus.s].flatMap(i=>[c.P[i][0],c.P[i][c.P[i].length-1]]).map(p=>P(M,...ap(t,...p)));
+      return [Math.min(...q.map(p=>p[0]))+b.left,Math.max(...q.map(p=>p[0]))+b.left,Math.min(...q.map(p=>p[1]))+b.top]}""")
+    three = [(row[0] + (row[1] - row[0]) * u, row[2], d) for u, d in ((.2, -14), (.5, 12), (.8, -14))]
+    for x_, y_, _d in three:
+        page.mouse.click(x_, y_)
+        page.wait_for_timeout(60)
+    for x_, y_, d_ in three:
+        sdrag_(x_, y_, 0, d_, alt=True)
+    for x_, y_, d_ in three:
+        page.mouse.click(x_, y_ + d_, button="right")
+        page.wait_for_timeout(60)
+    soft = [page.evaluate(PIECES), page.evaluate(FLAGS)]
+    n = page.evaluate("past.length")
+    page.mouse.click(three[1][0], three[1][1] + three[1][2], button="right")
+    page.wait_for_timeout(60)
+    crisp = [page.evaluate(PIECES), page.evaluate(FLAGS)]
+    kink = page.evaluate(KINK)
+    check("straight sides: Sharp on the middle of three smooth points straightens only the two pieces beside it, on the partner side too; the outer two stay smooth, in one Undo step",
+          soft[0].count("0000") == 2 and soft[1].count("01110") == 2 and crisp[0].count("0110") == 2 and crisp[1].count("01010") == 2 and kink < 0.1 and page.evaluate("past.length") == n + 1, [soft, crisp, kink])
+    page.evaluate("$('cLines').click()")
+    page.click("#cSmooth")
+    page.click("#cSharp")
+    off = [page.evaluate(PIECES), page.evaluate(FLAGS)]
+    check("straight sides: with Straight lines off, Sharp only frees the handles and the curve stays", off[0].count("0000") == 2 and off[1].count("01010") == 2, off)
+    page.evaluate("$('cLines').click()")
+    page.evaluate("localStorage.removeItem('monotile-lines')")
     # a push that lets the straight sides go says so
     tile_()
     c = low_left_()

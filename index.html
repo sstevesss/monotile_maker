@@ -11151,7 +11151,7 @@ function curveRemove(){
 function curveSmooth(on){
   const cur=selAnchor();if(!cur)return;
   const sm=cur.sm.slice();for(const [a,j] of pointOrbit(cur,cSel.i,cSel.j)){sm[a]=sm[a].slice();sm[a][j/3]=on;}
-  if(!on){curveKeep({...cur,sm});curveUi();return;}
+  if(!on){if(linesOn())sharpStraight(cur,sm);else curveKeep({...cur,sm});curveUi();return;}
   // line the two handles up through the point
   const r=rigCopy(rigOf(cur)),x=slotOf(r,cSel.i,cSel.j),A=rigPos(r,x),a=rigPos(r,x-1),b=rigPos(r,x+1);
   const v=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...v)||1,la=Math.hypot(A[0]-a[0],A[1]-a[1]),lb=Math.hypot(b[0]-A[0],b[1]-A[1]);
@@ -11403,6 +11403,29 @@ function keptStraight(r,cur,x){
 function relayStraight(r){
   for(const [i,k] of r.keep){const a=rigPos(r,slotOf(r,i,3*k)),z=rigPos(r,slotOf(r,i,3*k+3));
     rigSet(r,slotOf(r,i,3*k+1),lerp(a,z,1/3));rigSet(r,slotOf(r,i,3*k+2),lerp(a,z,2/3));}
+}
+// Sharp with Straight lines on, the other way round from Smooth: only the pieces that meet at the picked point go straight.
+// The points at their far ends stay as they are; a smooth one has its other handle turned in line with the new straight
+// piece, so the curve beyond it still runs in without a corner.
+function sharpStraight(cur,sm){
+  const r=rigCopy(rigOf(cur)),x=slotOf(r,cSel.i,cSel.j),at=r.root[x],made=[],lines=[];
+  cur.P.forEach((p,a)=>{for(let k=0;3*k+3<p.length;k++){
+    if(r.root[slotOf(r,a,3*k)]===at||r.root[slotOf(r,a,3*k+3)]===at)made.push([a,k]);
+    else if(pieceStraight(p,k))lines.push([a,k]);}});
+  r.keep=[...made,...lines];
+  const kept=new Set(r.keep.map(([a,k])=>a+':'+k));
+  relayStraight(r);
+  for(const [a,k] of made)for(const [m,beyond,h] of [[k,k-1,-1],[k+1,k+1,1]]){
+    const last=(cur.P[a].length-1)/3;
+    if(m===0||m===last||!sm[a][m]||kept.has(a+':'+beyond))continue;
+    const y=slotOf(r,a,3*m),Y=rigPos(r,y),X=rigPos(r,slotOf(r,a,3*(m-h))),H=rigPos(r,y+h);
+    // as long as the old handle reaches that way (a third of it at least), so a big turn does not make the curve bulge
+    const l=Math.hypot(Y[0]-X[0],Y[1]-X[1])||1,u=[(Y[0]-X[0])/l,(Y[1]-X[1])/l],w=[H[0]-Y[0],H[1]-Y[1]];
+    const len=Math.max(w[0]*u[0]+w[1]*u[1],Math.hypot(...w)/3);
+    rigSet(r,y+h,[Y[0]+u[0]*len,Y[1]+u[1]*len]);
+  }
+  const next=lineCurve(r,{...cur,sm});
+  if(JSON.stringify([next.P,next.sm])!==JSON.stringify([cur.P,cur.sm]))curveApply(next);
 }
 // a handle on a mirror side stays between its two ends: past one it would draw the line out and back again
 function mirrorClamp(r,x,q){
@@ -15367,11 +15390,11 @@ const TIPS={
   wheelOn:'A finger held still on the drawing opens a ring with your last colours and brushes, the eraser and Undo',fingerPan:'After a pen has touched the drawing, one finger moves the view instead of drawing. The pen draws',
   lyAdd:'Add an empty layer above the highlighted one, and paint on it',lyMerge:'Join the highlighted layer into the one below it (its opacity and blend mode are given up)',lyDel:'Delete the highlighted layer and what is painted on it (asks first)',ghosts:'While painting, faint circles on every other copy show where the same paint lands. G hides all guides at once',pushShow:'While you push, grow or carve, show arrows or dots where the same change comes out on your tile',mirrorMarks:'Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once',
   sculptBtn:'Sculpt: push, grow or carve the tile, or shape it with curves (1, 2, 3, 4). The icon shows which one is picked',
-  cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line). Right-clicking the point switches it too',cSharp:'Let the curve turn a corner at the picked point (each handle moves on its own). Right-clicking the point switches it too',
+  cSmooth:'Make the curve run smoothly through the picked point (its two handles stay in line). Right-clicking the point switches it too',cSharp:'Turn a corner at the picked point. With Straight lines on, the lines beside it go straight; off, each handle moves on its own. Right-clicking the point switches it too',
   cRemove:'Remove the picked point; its partners go too (Delete, or double-click a point)',cStraight:'Make the picked side, and its partner, a straight line. With a corner picked, both sides that meet there',
   cTidy:'Go back to the fewest points that keep the shape',cLines:'A point added to a straight side makes a corner, and a dragged corner is pulled gently to level, upright, steps of 15 degrees and equal lengths. A straight side shows no handles while this is on: switch it off to bend one',cCells:'Show the outline of the cells the curve hands out, under the curve',
   cLock:'No adding or removing: stop clicks from adding points and stop points being removed. Dragging and nudging still work',
-  cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Let the curve turn a corner at this point',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
+  cbSmooth:'Make the curve run smoothly through this point',cbSharp:'Turn a corner at this point; with Straight lines on, the lines beside it go straight',cbRemove:'Remove this point and its partners',patternBtn:'Pattern: how copies repeat, detail, tile colours and more',
   mixBase:'Pick a colour to start from. Matching tile colours are made from it',mixKind:'How the colours go together: opposites on the colour wheel, close neighbours, three evenly spaced, earthy and muted, or soft pastels',
   mixGo:'Make a random set of matching tile colours',helloStarters:'Open New, where the ready-made designs are',helloOk:'Close this note. It will not show again'
 };

@@ -485,7 +485,7 @@
 "id": "cSharp",
 "label": "Sharp",
 "phone": "Sculpt sheet (Sculpt button)",
-"tip": "Let the curve turn a corner at the picked point (each handle moves on its own). Right-clicking the point switches it too"
+"tip": "Turn a corner at the picked point. With Straight lines on, the lines beside it go straight; off, each handle moves on its own. Right-clicking the point switches it too"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
@@ -536,7 +536,7 @@
 "id": "cbSharp",
 "label": "Sharp",
 "phone": "bar by a picked curve point",
-"tip": "Let the curve turn a corner at this point"
+"tip": "Turn a corner at this point; with Straight lines on, the lines beside it go straight"
 },
 {
 "computer": "bar by a picked curve point",
@@ -629,7 +629,7 @@
 "tip": "Make the picked side, and its partner, a straight line. With a corner picked, both sides that meet there"
 }
 ],
-"does": "In Curves a straight side stays straight while its corners move, a point added to it makes a sharp corner, and a dragged corner is pulled gently to level, upright, 15 degree steps and equal lengths, with a light guide line and a ring on what it matches. Straighten edge with a corner picked straightens both its sides.",
+"does": "In Curves a straight side stays straight while its corners move, a point added to it makes a sharp corner, and a dragged corner is pulled gently to level, upright, 15 degree steps and equal lengths, with a light guide line and a ring on what it matches. Straighten edge with a corner picked straightens both its sides. Sharp (or a right-click on a smooth point) straightens only the two lines beside that point; its neighbours stay smooth.",
 "extra": "",
 "files": [
 "11d-straight.js",

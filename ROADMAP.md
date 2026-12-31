@@ -356,6 +356,9 @@ Steps:
 3. Together as one **Pentagons** set in the Repeat library, each with a short note (family, who found it, when), credits in Further reading and README. Useful for teachers and for the owner's talk.
 Overlaps phase 16's "same shape, placed two ways": plan them together. Sculpting families 6 to 15 is phase 16's job, not this one's.
 
+### Curves on strips (M, scope first; after the dashed lines)
+The owner tried straight sides on a strip and met "Curves are not ready for strips yet" (2027-01-01). Crisp edges suit borders and washi tape. The free top and bottom have no partner side, so they need their own handling (`02e-grid-strip.js`, `11c-curves.js` line 50). Also: "Strip of mirrors and half turns" and "Mirror strips + half turns" are too alike; make the two names easier to tell apart.
+
 ## Chapter 2 (owner, 2026-12-19)
 - Three or more tiles under one repeat ("i think three tiles will be a chapter 2"). Not before the phases above are done.
 

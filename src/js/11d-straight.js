@@ -31,6 +31,29 @@ function relayStraight(r){
   for(const [i,k] of r.keep){const a=rigPos(r,slotOf(r,i,3*k)),z=rigPos(r,slotOf(r,i,3*k+3));
     rigSet(r,slotOf(r,i,3*k+1),lerp(a,z,1/3));rigSet(r,slotOf(r,i,3*k+2),lerp(a,z,2/3));}
 }
+// Sharp with Straight lines on, the other way round from Smooth: only the pieces that meet at the picked point go straight.
+// The points at their far ends stay as they are; a smooth one has its other handle turned in line with the new straight
+// piece, so the curve beyond it still runs in without a corner.
+function sharpStraight(cur,sm){
+  const r=rigCopy(rigOf(cur)),x=slotOf(r,cSel.i,cSel.j),at=r.root[x],made=[],lines=[];
+  cur.P.forEach((p,a)=>{for(let k=0;3*k+3<p.length;k++){
+    if(r.root[slotOf(r,a,3*k)]===at||r.root[slotOf(r,a,3*k+3)]===at)made.push([a,k]);
+    else if(pieceStraight(p,k))lines.push([a,k]);}});
+  r.keep=[...made,...lines];
+  const kept=new Set(r.keep.map(([a,k])=>a+':'+k));
+  relayStraight(r);
+  for(const [a,k] of made)for(const [m,beyond,h] of [[k,k-1,-1],[k+1,k+1,1]]){
+    const last=(cur.P[a].length-1)/3;
+    if(m===0||m===last||!sm[a][m]||kept.has(a+':'+beyond))continue;
+    const y=slotOf(r,a,3*m),Y=rigPos(r,y),X=rigPos(r,slotOf(r,a,3*(m-h))),H=rigPos(r,y+h);
+    // as long as the old handle reaches that way (a third of it at least), so a big turn does not make the curve bulge
+    const l=Math.hypot(Y[0]-X[0],Y[1]-X[1])||1,u=[(Y[0]-X[0])/l,(Y[1]-X[1])/l],w=[H[0]-Y[0],H[1]-Y[1]];
+    const len=Math.max(w[0]*u[0]+w[1]*u[1],Math.hypot(...w)/3);
+    rigSet(r,y+h,[Y[0]+u[0]*len,Y[1]+u[1]*len]);
+  }
+  const next=lineCurve(r,{...cur,sm});
+  if(JSON.stringify([next.P,next.sm])!==JSON.stringify([cur.P,cur.sm]))curveApply(next);
+}
 // a handle on a mirror side stays between its two ends: past one it would draw the line out and back again
 function mirrorClamp(r,x,q){
   const i=r.side[x],k=Math.floor(r.idx[x]/3);if(!pieceOnMirror(r,i,k))return q;
