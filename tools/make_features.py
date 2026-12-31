@@ -11,7 +11,7 @@ MAP, BUILT, PAGE_MD = ROOT / "features" / "map.json", ROOT / "features" / "built
 HOW = ["changes", "does not change", "needs", "blocks", "part of", "instead of", "undone by", "saved in"]
 KINDS = ["tool", "setting", "view", "export", "window", "idea", "store"]
 FIELDS = ["id", "group", "name", "kind", "does", "words", "controls", "files", "fn", "notes", "checks", "gotcha", "kept",
-          "keys", "links", "where", "since"]
+          "keys", "links", "where", "since", "trouble"]
 
 # the containers a control can sit in, nearest first, as a person would look for them
 COMPUTER = {"topLeft": "top left of the screen", "topRight": "top right bar", "strip": "tool strip on the left",
@@ -27,8 +27,9 @@ COMPUTER = {"topLeft": "top left of the screen", "topRight": "top right bar", "s
             "cmdWin": "Find anything window", "keys": "Keyboard shortcuts window", "tourCard": "tour card",
             "hello": "welcome note", "ask": "the question box", "ideaTip": "the idea note", "phoneBar": "",
             "readWin": "Further reading window"}
-SHEETS = {"Shape": "Sculpt sheet", "Pattern": "Pattern sheet", "Draw": "Paint sheet", "View": "View sheet",
-          "More": "More sheet", "Aperiodic": "never-repeating sheet"}
+SHEETS = {"Shape": "Sculpt sheet (Sculpt button)", "Pattern": "Repeat library (Repeat button)", "Draw": "Paint sheet (Brush, then All settings)",
+          "View": "View sheet (Menu, Move and view)",
+          "More": "Menu", "Aperiodic": "never-repeating sheet"}
 POPUPS = {"fx": "Effect pop-up", "layers": "Layers pop-up", "magic": "Reshape pop-up", "view": "View pop-up (bottom right)",
           "rules": "'Edges and rules' pop-up", "prefs": "Settings (in the Menu)", "tiles": "'Tile colours' pop-up",
           "edge": "'Edge in detail' pop-up", "repeat": "Repeat library", "colour": "colour pop-up"}
@@ -130,8 +131,8 @@ def read_page():
         c["computer"] = "" if big["only"] == "phone" else popped.get(i) or COMPUTER.get(big["box"], "")
         if small["only"] == "computer":
             c["phone"] = ""
-        elif popped.get(i) in (POPUPS["prefs"], POPUPS["tiles"]) or i in ("night", "nightKeep", "mixBase"):
-            c["phone"] = popped.get(i, "")  # these pop-ups are used on phones too
+        elif popped.get(i) in (POPUPS["prefs"], POPUPS["tiles"]) or i in ("night", "nightKeep", "mixBase", "theme"):
+            c["phone"] = popped.get(i, "") or POPUPS["tiles"]  # these pop-ups are used on phones too
         elif small["page"]:
             c["phone"] = SHEETS.get(small["page"], small["page"])
         elif small["box"] == "strip":
@@ -201,6 +202,10 @@ def problems(data, facts, exists):
         for k in n:
             if k not in FIELDS:
                 out.append(f"{who} has an unknown field \"{k}\"")
+        t = n.get("trouble", [])
+        if not isinstance(t, list) or not all(isinstance(x, dict) and set(x) == {"see", "do"}
+                                              and all(isinstance(v, str) and v.strip() for v in x.values()) for x in t):
+            out.append(f"{who}: \"trouble\" must be a list of {{\"see\": ..., \"do\": ...}}, both filled in")
         if n.get("kind") not in KINDS:
             out.append(f"{who}: kind must be one of {', '.join(KINDS)}")
         if not 0 <= n.get("group", -1) < len(data["groups"]):

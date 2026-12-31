@@ -75,13 +75,13 @@
 "label": "Push strength",
 "max": 4,
 "min": 0.5,
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": 1.5,
 "step": 0.1,
 "tip": "How far Push moves the tile for each bit you drag. 1 follows the pointer"
 }
 ],
-"does": "Drag to bend and stretch an edge of the tile; the matching edges follow and the paint moves with it.",
+"does": "Drag to bend and stretch an edge of the tile; the matching edges follow and the paint moves with it (strokes only while Keep each tile in one piece is on).",
 "extra": "Push bend stretch drag edge Sculpt",
 "files": [
 "10-push-grow-and-carve.js",
@@ -111,6 +111,14 @@
 {
 "how": "changes",
 "to": "curves"
+},
+{
+"how": "changes",
+"to": "outline"
+},
+{
+"how": "changes",
+"to": "fill"
 }
 ],
 "name": "Push",
@@ -125,9 +133,31 @@
 ],
 "phone": [
 "bottom bar",
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
+"trouble": [
+{
+"do": "It lies on a mirror line, or the kind is all mirrors or exact shapes: pick another kind (Slide and turn) or use Two tiles.",
+"see": "a side or edge will not move"
+},
+{
+"do": "A tile reached its least size (Edges and rules), or a strip's tile would touch the next row: push less, or switch off the minimum.",
+"see": "pushing stops or goes no further"
+},
+{
+"do": "Keep each tile in one piece is on: drag less, lower Push strength, or use a bigger brush.",
+"see": "my push was undone, it says it would have torn the tile"
+},
+{
+"do": "One tile view only takes strokes starting on the shown tile; Metamorphosis pauses all editing.",
+"see": "dragging on a copy does nothing, or nothing can be edited"
+},
+{
+"do": "Keep each tile in one piece is off (Edges and rules): switch it on; Undo puts the push back.",
+"see": "my painting stayed behind when I pushed"
+}
+],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Push",
 "words": "sculpt shape bend stretch drag deform change the shape, painting moved, art distorted"
 },
@@ -144,6 +174,10 @@
 {
 "from": "keep-one-piece",
 "how": "changes"
+},
+{
+"from": "min-size",
+"how": "blocks"
 },
 {
 "from": "locked-shape",
@@ -167,7 +201,7 @@
 "label": "Brush size",
 "max": 12,
 "min": 1,
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": 6,
 "step": 1,
 "tip": "How big an area Push, Grow and Carve affect"
@@ -181,7 +215,7 @@
 "fn": [
 "paint"
 ],
-"gotcha": "Unlike Push, paint does not move with Grow or Carve.",
+"gotcha": "Unlike Push, paint does not move with Grow or Carve; only a bucket fill that reached the edge is stretched to reach the new one.",
 "group": 0,
 "id": "grow",
 "kind": "tool",
@@ -197,6 +231,10 @@
 {
 "how": "does not change",
 "to": "paint-strokes"
+},
+{
+"how": "changes",
+"to": "fill"
 }
 ],
 "name": "Grow",
@@ -209,9 +247,15 @@
 "bar at the top (a sculpt tool in hand)"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
+"trouble": [
+{
+"do": "A mirror line, the least size of a tile, or keeping it in one piece holds the cells: try another place.",
+"see": "Grow or Carve does nothing, or stops"
+}
+],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Grow",
 "words": "add bigger expand enlarge one part, take cells, sculpt shape"
 },
@@ -269,6 +313,10 @@
 {
 "how": "does not change",
 "to": "paint-strokes"
+},
+{
+"how": "changes",
+"to": "fill"
 }
 ],
 "name": "Carve",
@@ -280,6 +328,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "With one tile its area never changes: what you carve joins a neighbouring copy.",
+"see": "the tile does not get any smaller"
+}
+],
 "where": "computer: tool strip on the left; phone: Sculpt (bottom bar), then Carve",
 "words": "remove cut away smaller shrink bite notch part, sculpt shape"
 },
@@ -296,7 +350,7 @@
 "label": "Brush size",
 "max": 12,
 "min": 1,
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": 6,
 "step": 1,
 "tip": "How big an area Push, Grow and Carve affect"
@@ -331,9 +385,15 @@
 "bar at the top (a sculpt tool in hand)"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
+"trouble": [
+{
+"do": "Make Brush size smaller ([ key).",
+"see": "the whole tile moves when I push one spot"
+}
+],
 "words": "reach radius area wide narrow push moves too much too little"
 },
 {
@@ -346,7 +406,7 @@
 "label": "Push strength",
 "max": 4,
 "min": 0.5,
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": 1.5,
 "step": 0.1,
 "tip": "How far Push moves the tile for each bit you drag. 1 follows the pointer"
@@ -373,7 +433,7 @@
 "bar at the top (a sculpt tool in hand)"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
 "words": "sensitivity too fast too slow push overshoots weak strong"
@@ -387,6 +447,22 @@
 {
 "from": "locked-shape",
 "how": "blocks"
+},
+{
+"from": "eye-button",
+"how": "changes"
+},
+{
+"from": "right-click",
+"how": "changes"
+},
+{
+"from": "cells",
+"how": "changes"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "checks": [
@@ -401,42 +477,42 @@
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cSmooth",
 "label": "Smooth",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Make the curve run smoothly through the picked point (its two handles stay in line). Right-clicking the point switches it too"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cSharp",
 "label": "Sharp",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Let the curve turn a corner at the picked point (each handle moves on its own). Right-clicking the point switches it too"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cRemove",
 "label": "Remove point",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Remove the picked point; its partners go too (Delete, or double-click a point)"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cStraight",
 "label": "Straighten edge",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Make the picked edge, and its partner, a straight line"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cTidy",
 "label": "Tidy up",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Go back to the fewest points that keep the shape"
 },
 {
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cCells",
 "label": "Show the cells under the curve",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": "off",
 "tip": "Show the outline of the cells the curve hands out, under the curve"
 },
@@ -444,7 +520,7 @@
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "cLock",
 "label": "Lock points (no adding or removing)",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": "off",
 "tip": "Stop clicks from adding points and stop points being removed. Dragging and nudging still work"
 },
@@ -496,6 +572,18 @@
 {
 "how": "saved in",
 "to": "saved-file"
+},
+{
+"how": "changes",
+"to": "outline"
+},
+{
+"how": "changes",
+"to": "paint-strokes"
+},
+{
+"how": "changes",
+"to": "fill"
 }
 ],
 "name": "Curves",
@@ -508,7 +596,7 @@
 "bar by a picked curve point"
 ],
 "phone": [
-"Sculpt sheet",
+"Sculpt sheet (Sculpt button)",
 "bar by a picked curve point"
 ]
 },
@@ -520,6 +608,10 @@
 {
 "from": "keep-one-piece",
 "how": "changes"
+},
+{
+"from": "min-size",
+"how": "blocks"
 },
 {
 "from": "locked-shape",
@@ -539,11 +631,11 @@
 "computer": "bar at the top (a sculpt tool in hand)",
 "id": "soften",
 "label": "Smooth step",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Smooth step: evens out the tile's shape a little each click, trimming spikes and filling notches, and turns Smooth edges up if the edge still shows steps. With two tiles, both keep their size. For curves you can move point by point, use Curves (S)"
 }
 ],
-"does": "Each click evens out the tile's shape a little, trimming spikes and filling notches, and turns Smooth edges up if the edge still shows steps.",
+"does": "Each click evens out the tile's shape a little, trimming spikes and filling notches, and turns Smooth edges up to 8 if it was lower.",
 "extra": "Smooth step soften even trim spikes",
 "files": [
 "11-smooth-step.js"
@@ -584,7 +676,7 @@
 "bar at the top (a sculpt tool in hand)"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
 "words": "jagged ragged bumpy rough spiky noisy messy edge, clean up shape, simplify, soften"
@@ -598,6 +690,10 @@
 {
 "from": "detail",
 "how": "instead of"
+},
+{
+"from": "undo",
+"how": "changes"
 }
 ],
 "checks": [
@@ -611,7 +707,7 @@
 "label": "Smooth edges",
 "max": 40,
 "min": 0,
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": 8,
 "step": 1,
 "tip": "Round off edges on screen and in exports. The pixels are not changed"
@@ -670,9 +766,15 @@
 "'Edges and rules' pop-up"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
+"trouble": [
+{
+"do": "The Smooth edges slider is low (old files open at 0): turn it up in Edges and rules.",
+"see": "the edge is jagged, stair-stepped or pixelated"
+}
+],
 "words": "jagged jaggy staircase stair stepped pixelated blocky serrated teeth zigzag rough edge outline, sharp corners rounded off, anti-alias"
 },
 {
@@ -683,7 +785,7 @@
 "computer": "'Edges and rules' pop-up",
 "id": "straight",
 "label": "Straighten near-straight edges",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": "off",
 "tip": "Draw edges that are within about a pixel of straight as true straight lines. The pixels are not changed"
 }
@@ -722,7 +824,7 @@
 "'Edges and rules' pop-up"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
 "words": "wavy wobbly crooked wonky line that should be straight"
@@ -735,7 +837,7 @@
 "computer": "'Edges and rules' pop-up",
 "id": "one",
 "label": "Keep each tile in one piece",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": "on",
 "tip": "Stop edits from breaking a tile into separate bits"
 }
@@ -749,6 +851,7 @@
 "fn": [
 "tidy"
 ],
+"gotcha": "Also decides whether painted strokes follow a push: with it off they stay where they were (seen in the running page 2026-12-31; probably a bug).",
 "group": 0,
 "id": "keep-one-piece",
 "kind": "setting",
@@ -772,6 +875,10 @@
 {
 "how": "part of",
 "to": "rules-popup"
+},
+{
+"how": "changes",
+"to": "paint-strokes"
 }
 ],
 "name": "Keep each tile in one piece",
@@ -780,7 +887,7 @@
 "'Edges and rules' pop-up"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
 "words": "islands fragments detached bits loose pieces, tile broke apart, torn"
@@ -796,7 +903,7 @@
 "computer": "'Edges and rules' pop-up",
 "id": "minSize",
 "label": "Keep every tile at least brush-sized",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "start": "on",
 "tip": "Stop Push, Grow, Carve and smoothing from squeezing a tile smaller than a small brush (size 3). Only with more than one tile"
 }
@@ -831,6 +938,14 @@
 {
 "how": "part of",
 "to": "rules-popup"
+},
+{
+"how": "blocks",
+"to": "grow"
+},
+{
+"how": "blocks",
+"to": "smooth-step"
 }
 ],
 "name": "Keep every tile at least brush size",
@@ -842,7 +957,7 @@
 "'Edges and rules' pop-up"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
 "words": "tile disappeared vanished shrunk away too small, will not get smaller, minimum, stops pushing"
@@ -867,7 +982,7 @@
 "computer": "'Edges and rules' pop-up",
 "id": "round",
 "label": "Reset to roundest",
-"phone": "Sculpt sheet",
+"phone": "Sculpt sheet (Sculpt button)",
 "tip": "Replace your shape with the roundest tile for these settings"
 }
 ],
@@ -876,6 +991,7 @@
 "files": [
 "17-interface.js"
 ],
+"gotcha": "One Undo step, no question asked. The message says the earlier design is kept in My designs, but the entry there becomes the round tile (tried 2026-12-31: a bug).",
 "group": 0,
 "id": "reset-round",
 "kind": "tool",
@@ -895,6 +1011,10 @@
 {
 "how": "part of",
 "to": "rules-popup"
+},
+{
+"how": "changes",
+"to": "paint-strokes"
 }
 ],
 "name": "Reset to roundest",
@@ -903,9 +1023,15 @@
 "'Edges and rules' pop-up"
 ],
 "phone": [
-"Sculpt sheet"
+"Sculpt sheet (Sculpt button)"
 ]
 },
+"trouble": [
+{
+"do": "Press Undo at once: My designs does not keep the old shape.",
+"see": "Reset to roundest threw away my shape"
+}
+],
 "words": "start the shape again, undo all sculpting, plain circle hexagon, mess, too complicated"
 },
 {
@@ -965,6 +1091,14 @@
 {
 "from": "eye-button",
 "how": "changes"
+},
+{
+"from": "cells",
+"how": "changes"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "checks": [
@@ -977,7 +1111,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "mirrorMarks",
 "label": "Mirror marks (M)",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "on",
 "tip": "Show a small M in the middle of each mirror edge (an edge that has to stay straight). G hides all guides at once"
 }
@@ -1016,7 +1150,7 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet"
+"View sheet (Menu, Move and view)"
 ]
 },
 "words": "which edge moves with this one, highlighted coloured side, partner, M letter dot on the edge, numbers on the tile"
@@ -1032,7 +1166,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "pushShow",
 "label": "Show where a push comes out",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "on",
 "tip": "While you push, grow or carve, show arrows or dots where the same change comes out on your tile"
 }
@@ -1065,7 +1199,7 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet"
+"View sheet (Menu, Move and view)"
 ]
 },
 "words": "nothing happens, edge will not move, why did the other side change, opposite side moves by itself, arrows"
@@ -1112,6 +1246,10 @@
 },
 {
 "back": [
+{
+"from": "repeat-library",
+"how": "changes"
+},
 {
 "from": "kaleidoscopes",
 "how": "part of"
@@ -1165,6 +1303,18 @@
 {
 "how": "blocks",
 "to": "reset-round"
+},
+{
+"how": "blocks",
+"to": "fit-shape"
+},
+{
+"how": "blocks",
+"to": "characters"
+},
+{
+"how": "blocks",
+"to": "take-apart"
 }
 ],
 "name": "Tiles that cannot be sculpted",
@@ -1175,6 +1325,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "Its shape is fixed: paint it, pick another kind, or for mirror kinds use Two tiles.",
+"see": "Push, Grow and the other sculpt tools will not work on this tile"
+}
+],
 "where": "Repeat library, Unsculptables tab",
 "words": "cannot sculpt reshape push grow carve, buttons greyed out disabled locked, unsculptables, fixed shape"
 },
@@ -1206,7 +1362,7 @@
 "computer": "",
 "id": "species",
 "label": "",
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": "One",
 "tip": ""
 }
@@ -1239,9 +1395,15 @@
 "places": {
 "computer": [],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
+"trouble": [
+{
+"do": "A strip has one tile only, and an 8-way or 12-way kaleidoscope becomes its simpler mirror kind with two.",
+"see": "Two tiles will not switch on, or changes the kind of repeat"
+}
+],
 "where": "the One tile / Two tiles tabs at the top of the Repeat library",
 "words": "second shape pair, mode tabs at the top, A and B letters"
 },
@@ -1257,12 +1419,12 @@
 "computer": "",
 "id": "family",
 "label": "Starting pair",
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": "Choose a family…",
 "tip": "Start from a known two-tile pattern. This replaces the current pair; Undo brings it back"
 }
 ],
-"does": "Starts a known two-tile pattern (checkerboards, octagons, circles, waves, hexagons with triangles) replacing the current pair.",
+"does": "Starts a known two-tile pattern (Diamond checkerboard, Big and small squares, Octagons and squares, Circles and stars, Wave strips, Hexagons and triangles, Triangle checkerboard, Hexagons and diamonds) replacing the current pair.",
 "extra": "",
 "files": [
 "13-two-tile-families.js"
@@ -1294,7 +1456,7 @@
 "places": {
 "computer": [],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
 "where": "Repeat library, Two tiles tab",
@@ -1315,7 +1477,7 @@
 "label": "Size of tile A (%)",
 "max": 80,
 "min": 20,
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": 50,
 "step": 1,
 "tip": "How much of the shared area tile A gets. Resizes an unedited starting pair (not the checkerboards); also used by roundest and Fit my shape"
@@ -1345,7 +1507,7 @@
 "Repeat library"
 ],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
 "words": "one tile bigger than the other, proportion balance ratio, make A larger B smaller"
@@ -1424,7 +1586,7 @@
 "computer": "",
 "id": "sym",
 "label": "How copies repeat",
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": "Slides only",
 "tip": "How the copies are placed: slid, turned or mirrored"
 },
@@ -1468,7 +1630,7 @@
 "pickRepeat",
 "symChange"
 ],
-"gotcha": "A change of kind starts a fresh tile; a tile with work is kept, and Get mine back beside Undo brings it back.",
+"gotcha": "A change of kind shows the tile you last had of that kind, or a fresh one; Get mine back beside Undo brings your work over again.",
 "group": 1,
 "id": "repeat-library",
 "kind": "window",
@@ -1484,6 +1646,30 @@
 {
 "how": "changes",
 "to": "cells"
+},
+{
+"how": "changes",
+"to": "curved-view"
+},
+{
+"how": "changes",
+"to": "solid"
+},
+{
+"how": "changes",
+"to": "solid-kit"
+},
+{
+"how": "changes",
+"to": "locked-shape"
+},
+{
+"how": "changes",
+"to": "corner-angle"
+},
+{
+"how": "changes",
+"to": "stretch"
 }
 ],
 "name": "How the tiles repeat (Repeat)",
@@ -1499,7 +1685,7 @@
 ],
 "phone": [
 "Repeat library",
-"Pattern sheet",
+"Repeat library (Repeat button)",
 "bottom bar",
 "top left of the screen",
 "Undo buttons"
@@ -1516,7 +1702,7 @@
 ],
 "commandKeys": [],
 "controls": [],
-"does": "Kinds where every edge is a mirror; what you paint is also mirrored inside the tile, shown by dashed lines.",
+"does": "Kinds where every edge is a mirror. In the 8-way and 12-way ones what you paint is also mirrored inside the tile, shown by dashed lines.",
 "extra": "",
 "files": [
 "03-tile-state.js",
@@ -1627,6 +1813,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "Change the paint mode (Inside, Flow, Matching, Spin) and draw again.",
+"see": "my stroke is cut off at the shape, or lands on many shapes"
+}
+],
 "words": "paint stops at the edge, stroke cut off, shows on other shapes, clock faces poker chips"
 },
 {
@@ -1668,6 +1860,18 @@
 {
 "how": "changes",
 "to": "curved-view"
+},
+{
+"how": "blocks",
+"to": "fit-shape"
+},
+{
+"how": "blocks",
+"to": "characters"
+},
+{
+"how": "blocks",
+"to": "take-apart"
 }
 ],
 "name": "Strips (friezes)",
@@ -1680,6 +1884,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "A strip repeats one way only: choose a kind that is not a strip.",
+"see": "Two tiles, 3D print or Eight characters says no"
+}
+],
 "where": "Repeat library, One tile tab, Strips group",
 "words": "border frieze ribbon band washi bookmark one row, single line pattern, footprints"
 },
@@ -1694,19 +1904,19 @@
 "computer": "",
 "id": "detail",
 "label": "Detail",
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": "32",
 "tip": ""
 }
 ],
-"does": "How many cells the tile is made of: finer gives smoother, finer shaping.",
+"does": "How many cells the tile is made of: Coarse, Medium or Fine; finer gives finer shaping.",
 "extra": "",
 "files": [
 "17-interface.js",
 "02-grid-square.js",
 "02-grid-triangle.js"
 ],
-"gotcha": "The edge steps people see first come from the Smooth edges slider, not from Detail.",
+"gotcha": "Cells across a repeat: squares, fine squares and strips 16/32/64; triangles 18/36/72; fine triangles 54/90/180; exact shapes have one size. The edge steps people see first come from Smooth edges, not Detail.",
 "group": 1,
 "id": "detail",
 "kind": "setting",
@@ -1735,17 +1945,31 @@
 "places": {
 "computer": [],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
-"where": "Coarse, Medium, Fine in the Repeat library (computer) or Pattern sheet (phone)",
+"trouble": [
+{
+"do": "Detail remakes the cells: Undo brings the old ones back.",
+"see": "my curve points or fine shape changed after switching Detail"
+}
+],
+"where": "computer: Coarse, Medium, Fine in the Repeat library; phone: Repeat (bottom bar)",
 "words": "resolution pixels finer coarser, blocky jagged steps, more precise"
 },
 {
 "back": [
 {
+"from": "repeat-library",
+"how": "changes"
+},
+{
 "from": "stretch",
 "how": "instead of"
+},
+{
+"from": "undo",
+"how": "changes"
 }
 ],
 "commandKeys": [],
@@ -1756,7 +1980,7 @@
 "label": "Corner angle",
 "max": 90,
 "min": 15,
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": 90,
 "step": 0.01,
 "tip": "Corner angle of the grid: 90 gives squares, 60 gives rhombuses. Only for Slide and Half turns"
@@ -1792,16 +2016,34 @@
 "Repeat library"
 ],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
+"trouble": [
+{
+"do": "Corner angle is below 90 (Repeat library): set it back to 90; it may also be the kind of repeat or a turned view.",
+"see": "the tiles look slanted, leaning or like diamonds"
+},
+{
+"do": "Only Slides only and Half turns let you change it.",
+"see": "Corner angle is greyed out"
+}
+],
 "words": "slant skew shear diamond rhombus lean tilt the tiles, longer thinner tiles, italic"
 },
 {
 "back": [
 {
+"from": "repeat-library",
+"how": "changes"
+},
+{
 "from": "corner-angle",
 "how": "instead of"
+},
+{
+"from": "undo",
+"how": "changes"
 }
 ],
 "checks": [
@@ -1815,7 +2057,7 @@
 "label": "Stretch",
 "max": 2,
 "min": 0.5,
-"phone": "Pattern sheet",
+"phone": "Repeat library (Repeat button)",
 "start": 1,
 "step": 0.01,
 "tip": "Stretch the repeat: above 1 makes it taller, below 1 wider, so squares become rectangles. Art stretches with it. Not for quarter turns or triangles"
@@ -1865,9 +2107,19 @@
 "Repeat library"
 ],
 "phone": [
-"Pattern sheet"
+"Repeat library (Repeat button)"
 ]
 },
+"trouble": [
+{
+"do": "Set Stretch back to 1 (Repeat library).",
+"see": "the tiles look squashed, stretched or lopsided"
+},
+{
+"do": "Kinds with quarter turns and triangle kinds cannot be stretched.",
+"see": "Stretch is greyed out"
+}
+],
 "words": "make tiles longer taller wider narrower, squash elongate rectangle, aspect ratio, proportions"
 },
 {
@@ -1879,6 +2131,10 @@
 {
 "from": "colours",
 "how": "changes"
+},
+{
+"from": "metamorphosis",
+"how": "blocks"
 }
 ],
 "checks": [
@@ -1964,7 +2220,7 @@
 "computer": "tool strip on the left",
 "id": "brushBtn",
 "label": "Brush",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Brush: draw freehand, smooth, soft or speckled (B)"
 },
 {
@@ -1980,7 +2236,7 @@
 "label": "Soft edge",
 "max": 100,
 "min": 5,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 50,
 "step": 5,
 "tip": "How softly the Soft brush fades out at its edge"
@@ -2019,7 +2275,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "where": "computer: tool strip on the left (Brush); phone: Brush (bottom bar)",
@@ -2038,7 +2294,7 @@
 "label": "Density",
 "max": 300,
 "min": 25,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 25,
 "tip": "How many speckles each move sprays"
@@ -2068,7 +2324,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "where": "the Speckle button among the brush styles on the paint settings bar",
@@ -2090,7 +2346,7 @@
 "label": "Size",
 "max": 6,
 "min": 0.3,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 1.2,
 "step": 0.1,
 "tip": "Size of the brush, eraser and stamps, and thickness of shape outlines. Change it while drawing too: the mouse wheel or [ and ]. Any time: Ctrl + wheel, or hold Ctrl and drag sideways. A pen presses bigger or smaller"
@@ -2132,7 +2388,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "line too thick too thin, bigger smaller brush, width, pressure"
@@ -2153,7 +2409,7 @@
 "label": "Opacity",
 "max": 100,
 "min": 5,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How strongly the paint covers what is under it; for the eraser, how much it rubs out (Shift+[ and Shift+])"
@@ -2187,9 +2443,15 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Raise Opacity.",
+"see": "my paint is faint or see-through"
+}
+],
 "words": "see-through transparent faint pale washed out, cannot see my paint, alpha"
 },
 {
@@ -2205,7 +2467,7 @@
 "label": "Steadiness",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 0,
 "step": 5,
 "tip": "Smooths out a shaky hand: the brush follows the pointer on a string this long"
@@ -2237,9 +2499,15 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Lower Steadiness.",
+"see": "the line lags behind the pointer"
+}
+],
 "words": "wobbly shaky jittery lines, stabiliser, lag behind the pointer"
 },
 {
@@ -2270,6 +2538,7 @@
 "straighten",
 "holdWatch"
 ],
+"gotcha": "Brush and eraser only.",
 "group": 2,
 "id": "hold-straighten",
 "kept": "remembered on this device (monotile-straighten)",
@@ -2297,6 +2566,12 @@
 "Settings (in the Menu)"
 ]
 },
+"trouble": [
+{
+"do": "You held still at the end: switch off Hold still to straighten in Settings.",
+"see": "my line suddenly became straight or a circle"
+}
+],
 "words": "line snaps jumps changes by itself, perfect circle, straight ruler, wobbly"
 },
 {
@@ -2327,7 +2602,7 @@
 "label": "Soft edge",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 0,
 "step": 5,
 "tip": "How softly the eraser fades out at its edge"
@@ -2376,15 +2651,41 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet",
+"Paint sheet (Brush, then All settings)",
 "bottom bar"
 ]
 },
+"trouble": [
+{
+"do": "It only rubs out paint; use Carve or Push for the shape.",
+"see": "the eraser does not change the tile's shape"
+},
+{
+"do": "Old painting is rubbed out only while there is just one layer.",
+"see": "some old pixel paint will not rub out"
+}
+],
 "where": "computer: tool strip on the left (Eraser); phone: Eraser (bottom bar)",
 "words": "rub out remove delete part of a drawing mistake"
 },
 {
 "back": [
+{
+"from": "push",
+"how": "changes"
+},
+{
+"from": "grow",
+"how": "changes"
+},
+{
+"from": "carve",
+"how": "changes"
+},
+{
+"from": "curves",
+"how": "changes"
+},
 {
 "from": "gradient",
 "how": "part of"
@@ -2392,11 +2693,19 @@
 {
 "from": "right-click",
 "how": "changes"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "checks": [
 "fill tolerance",
-"clean edges"
+"gradient fill",
+"painting tools",
+"clean edges",
+"Fill looks at a window",
+"paint fills the whole tile"
 ],
 "commandKeys": [
 "g"
@@ -2408,7 +2717,7 @@
 "label": "Tolerance",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 25,
 "step": 5,
 "tip": "How different a colour may be and still be filled: low stops at any change, high pours over soft shading and faint lines"
@@ -2444,14 +2753,28 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Fills poured before 2026-12-31 do not follow the slider alone: a push or Smooth step makes them follow, or fill again.",
+"see": "thin bits of old colour or bare tile beside a fill after moving Smooth edges"
+},
+{
+"do": "Lower Tolerance, or close the gap in your line, then Undo and fill again.",
+"see": "the fill spills over the lines or floods too much"
+}
+],
 "where": "computer: tool strip on the left (Fill); phone: Brush, then the Paint sheet",
 "words": "bucket paint flood colour a region, leaks, gap left unfilled, white sliver wedge at the edge"
 },
 {
 "back": [
+{
+"from": "eye-button",
+"how": "changes"
+},
 {
 "from": "share-code",
 "how": "changes"
@@ -2467,21 +2790,21 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "gradBtn",
 "label": "Gradient colours",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "The gradient you fill with (shape it in the Gradient box, with the colours)"
 },
 {
 "computer": "colour pop-up",
 "id": "gradColour",
 "label": "Choose colour",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Show the colours to choose from; the one you click goes to the highlighted stop"
 },
 {
 "computer": "colour pop-up",
 "id": "gradDel",
 "label": "Remove colour",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Take the highlighted colour out of the gradient (or press Delete). A gradient keeps at least two colours"
 },
 {
@@ -2490,7 +2813,7 @@
 "label": "Times round",
 "max": 24,
 "min": 2,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 6,
 "step": 1,
 "tip": "How many times a sweep goes round"
@@ -2501,7 +2824,7 @@
 "label": "Sharpness",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 0,
 "step": 5,
 "tip": "Soft: an even blend. Sharp: each change squeezed into a crisp edge"
@@ -2512,7 +2835,7 @@
 "label": "Stop opacity",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How see-through the highlighted stop is"
@@ -2521,7 +2844,7 @@
 "computer": "colour pop-up",
 "id": "gradOk",
 "label": "Smooth mixing",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "on",
 "tip": "Blend through clean colours (blue to yellow stays bright instead of going grey)"
 },
@@ -2529,35 +2852,35 @@
 "computer": "colour pop-up",
 "id": "gradRev",
 "label": "Reverse",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Turn the gradient round: the last colour comes first"
 },
 {
 "computer": "colour pop-up",
 "id": "gradPick",
 "label": "Pick stop colour",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Pick a colour for the highlighted stop from the pattern"
 },
 {
 "computer": "colour pop-up",
 "id": "gradAuto",
 "label": "My two colours",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Go back to a gradient from the colour in use to the one used before"
 },
 {
 "computer": "colour pop-up",
 "id": "saveGrad",
 "label": "Save this gradient",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Keep this gradient on this device, under My gradients"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selGrad",
 "label": "Edit gradient",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Change this gradient again: its handles come back and the Colour box shows its colours (or double-click it)"
 }
 ],
@@ -2594,7 +2917,7 @@
 "colour pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "blend fade two colours ombre rainbow sunset, colour did not change, edit gradient"
@@ -2617,14 +2940,14 @@
 "computer": "tool strip on the left",
 "id": "shapesBtn",
 "label": "Shapes",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Shapes: lines, rectangles, ellipses and freehand shapes (U)"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "filled",
 "label": "Filled",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "off",
 "tip": "Fill the inside of shapes instead of only outlining them"
 },
@@ -2634,7 +2957,7 @@
 "label": "Sides",
 "max": 12,
 "min": 3,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 6,
 "step": 1,
 "tip": "How many sides the polygon has"
@@ -2645,7 +2968,7 @@
 "label": "Points",
 "max": 12,
 "min": 3,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 5,
 "step": 1,
 "tip": "How many points the star has"
@@ -2656,7 +2979,7 @@
 "label": "Roundness",
 "max": 100,
 "min": 5,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 30,
 "step": 5,
 "tip": "How round the corners are: a little, up to fully round ends"
@@ -2693,7 +3016,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "where": "computer: tool strip on the left (Shapes); phone: Brush, then the Paint sheet",
@@ -2720,7 +3043,7 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "stampKind",
 "label": "",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "Googly eye",
 "tip": "Which stamp to place"
 }
@@ -2754,7 +3077,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "where": "computer: tool strip on the left (Stamp), its four stamps on the paint settings bar; phone: Paint sheet",
@@ -2765,6 +3088,10 @@
 {
 "from": "never-repeating",
 "how": "blocks"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "checks": [
@@ -2804,7 +3131,7 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "textFont",
 "label": "Font",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "Plain",
 "tip": "The kind of letters. Another computer may have a slightly different font; the words keep the same size and place"
 },
@@ -2812,14 +3139,14 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "textB",
 "label": "Bold",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Bold letters"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "textI",
 "label": "Italic",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Slanted letters (italic)"
 },
 {
@@ -2828,7 +3155,7 @@
 "label": "Line spacing",
 "max": 2.5,
 "min": 0.5,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 1.2,
 "step": 0.1,
 "tip": "Room between the lines"
@@ -2837,11 +3164,11 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selText",
 "label": "Edit text",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Type these words again, or change their font and colour"
 }
 ],
-"does": "Tap the tile and type; the words repeat with the tile.",
+"does": "Tap the tile and type; the words repeat with the tile. Fonts: Plain, Serif, Round, Typewriter, Hand.",
 "extra": "Text type words letters write font label name",
 "files": [
 "08l-text.js"
@@ -2878,9 +3205,15 @@
 ],
 "phone": [
 "Words window",
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Mirrored copies mirror the writing: use a kind without flips.",
+"see": "my words are written backwards on some tiles"
+}
+],
 "where": "computer: tool strip on the left (Text); phone: Paint sheet",
 "words": "words letters writing label name font bold italic, backwards mirrored writing"
 },
@@ -2897,7 +3230,7 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "photoBtn",
 "label": "Photo",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Photo: put a picture from your computer into the tile nearest the middle of the view. It is read here and never sent anywhere. Then move, turn or size it with Select. Paint goes over it"
 },
 {
@@ -2956,7 +3289,7 @@
 "brush library"
 ],
 "phone": [
-"Paint sheet",
+"Paint sheet (Brush, then All settings)",
 "Explore pop-up",
 "brush library"
 ]
@@ -2985,14 +3318,14 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "magicBtn",
 "label": "Magic brushes",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Magic brushes: vine, and pattern brushes you make"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "brushPick",
 "label": "Pattern brushes▾",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Pattern brushes: pick one, make your own, edit or delete"
 },
 {
@@ -3035,7 +3368,7 @@
 "brush library"
 ],
 "phone": [
-"Paint sheet",
+"Paint sheet (Brush, then All settings)",
 "brush library"
 ]
 },
@@ -3348,7 +3681,7 @@
 "label": "Width %",
 "max": 300,
 "min": 30,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How wide the last magic stroke is, compared with how you drew it"
@@ -3359,7 +3692,7 @@
 "label": "Leaf size %",
 "max": 250,
 "min": 30,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How big its leaves are"
@@ -3370,7 +3703,7 @@
 "label": "Leaf spacing %",
 "max": 300,
 "min": 30,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How far apart its leaves are"
@@ -3379,7 +3712,7 @@
 "computer": "Reshape pop-up",
 "id": "mShuffle",
 "label": "Shuffle",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Grow the leaves again in new, random places"
 },
 {
@@ -3388,7 +3721,7 @@
 "label": "Gap %",
 "max": 300,
 "min": -80,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 0,
 "step": 5,
 "tip": "Space between copies of the piece, as a share of the piece length. Below zero they overlap"
@@ -3399,7 +3732,7 @@
 "label": "Piece length %",
 "max": 250,
 "min": 30,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "Stretch or squash the piece along the stroke"
@@ -3408,7 +3741,7 @@
 "computer": "Reshape pop-up",
 "id": "mDots",
 "label": "Show bend dots",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "off",
 "tip": "Dots on the stroke while a pattern brush is in hand. Repeat and Stamp: the middle of each copy, where it turns. Bend: where each copy begins (white) and ends (black). Never in a saved picture"
 }
@@ -3447,7 +3780,7 @@
 "Reshape pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "adjust afterwards leaf size spacing shuffle bend dots, stroke too wide"
@@ -3477,14 +3810,14 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selDel",
 "label": "Delete",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Delete the picked strokes, in every copy (Delete key)"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selBrush",
 "label": "Change brush",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Change the pattern brush of the picked strokes (other strokes keep theirs)"
 }
 ],
@@ -3521,9 +3854,15 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Select moves paint only; use Push for the shape.",
+"see": "moving something does not change the tile's shape"
+}
+],
 "where": "computer: tool strip on the left (Select); phone: Paint sheet",
 "words": "grab drag drawing around, wrong place, rotate scale reposition, pick up, edit corners"
 },
@@ -3543,28 +3882,28 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selCut",
 "label": "Cut",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Take the picked strokes out and keep them to paste (Ctrl+X)"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selCopy",
 "label": "Copy",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Keep a copy of the picked strokes to paste, here or in another design (Ctrl+C)"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selPaste",
 "label": "Paste",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Put down what you copied: under the pointer, or where it was. It arrives picked, ready to move (Ctrl+V)"
 },
 {
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "selDup",
 "label": "Duplicate",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Make a copy of the picked strokes just beside them (Ctrl+D)"
 }
 ],
@@ -3596,7 +3935,7 @@
 "paint settings bar (a paint tool in hand)"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "clone move drawing to another design, ctrl+c ctrl+v"
@@ -3610,6 +3949,10 @@
 {
 "from": "group-objects",
 "how": "part of"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
 }
 ],
 "checks": [
@@ -3900,6 +4243,10 @@
 "how": "does not change"
 },
 {
+"from": "undo",
+"how": "changes"
+},
+{
 "from": "paint-strokes",
 "how": "part of"
 },
@@ -3933,7 +4280,7 @@
 "label": "Layer opacity",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "How strongly the highlighted layer shows over what is under it"
@@ -3942,7 +4289,7 @@
 "computer": "Layers pop-up",
 "id": "lyBlend",
 "label": "Blend",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "Normal",
 "tip": "How the highlighted layer mixes with what is under it: Multiply darkens like ink, Screen lightens like light, Overlay adds contrast, Colour tints"
 },
@@ -3950,25 +4297,25 @@
 "computer": "Layers pop-up",
 "id": "lyAdd",
 "label": "+ New layer",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Add an empty layer above the highlighted one, and paint on it"
 },
 {
 "computer": "Layers pop-up",
 "id": "lyMerge",
 "label": "Merge down",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Join the highlighted layer into the one below it (its opacity and blend mode are given up)"
 },
 {
 "computer": "Layers pop-up",
 "id": "lyDel",
 "label": "Delete",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Delete the highlighted layer and what is painted on it (asks first)"
 }
 ],
-"does": "Separate sheets of paint with their own opacity, blend mode and visibility; add, merge or delete them.",
+"does": "Separate sheets of paint with their own opacity, blend mode (Normal, Multiply, Screen, Overlay, Darken, Lighten, Colour) and visibility; add, merge or delete them.",
 "extra": "Layers blend opacity order hide merge New layer add layers",
 "files": [
 "08a-layers.js",
@@ -4006,7 +4353,7 @@
 "Layers pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "hide part of the drawing, invisible paint, blend multiply screen overlay, above below"
@@ -4027,7 +4374,7 @@
 "computer": "Layers pop-up",
 "id": "clear",
 "label": "Clear drawing",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Remove all drawing from the tiles"
 }
 ],
@@ -4059,7 +4406,7 @@
 "Layers pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "delete all paint wipe empty remove everything, drawing gone"
@@ -4095,7 +4442,7 @@
 "computer": "paint settings bar (a paint tool in hand)",
 "id": "inkBtn",
 "label": "Colour",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "The colour you paint with. Click to pick any colour"
 },
 {
@@ -4123,14 +4470,14 @@
 "computer": "colour pop-up",
 "id": "savePal",
 "label": "Save these colours as a palette",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Keep your recent colours as a palette of your own, on this device"
 },
 {
 "computer": "colour pop-up",
 "id": "addPal",
 "label": "Add from a link or code",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Add a palette, gradient or brush someone shared with you: paste its link or code"
 }
 ],
@@ -4171,7 +4518,7 @@
 "colour pop-up"
 ],
 "phone": [
-"Paint sheet",
+"Paint sheet (Brush, then All settings)",
 "colour picker"
 ]
 },
@@ -4281,14 +4628,14 @@
 "computer": "colour pop-up",
 "id": "rainbowSw",
 "label": "Rainbow ink",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Rainbow ink: the colour changes along the line. Press again to stop"
 },
 {
 "computer": "",
 "id": "rainbow",
 "label": "",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": "off",
 "tip": "Cycle through rainbow colours as you paint"
 }
@@ -4318,9 +4665,15 @@
 "colour pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Rainbow ink is on: choose any colour to end it.",
+"see": "the colour keeps changing as I draw"
+}
+],
 "words": "multicolour changing colours cycle"
 },
 {
@@ -4356,7 +4709,7 @@
 "label": "Glow",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 50,
 "step": 5,
 "tip": "Neon: how far the glow spreads. Metallic: how strongly it shines"
@@ -4367,7 +4720,7 @@
 "label": "Solid middle",
 "max": 100,
 "min": 0,
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "start": 100,
 "step": 5,
 "tip": "Neon: how much of the line is solid. 100 is a crisp bright tube; lower, more of its width melts into glow; 0 is nothing but light, for glowing dots and bars"
@@ -4409,9 +4762,15 @@
 "Effect pop-up"
 ],
 "phone": [
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
+"trouble": [
+{
+"do": "Set Effect to Flat.",
+"see": "new lines glow or look like metal"
+}
+],
 "words": "glow light shiny gold silver copper shine, blurry halo, night sign"
 },
 {
@@ -4431,6 +4790,10 @@
 {
 "from": "aper-colours",
 "how": "instead of"
+},
+{
+"from": "surprise",
+"how": "changes"
 },
 {
 "from": "light-dark",
@@ -4453,7 +4816,7 @@
 "computer": "",
 "id": "theme",
 "label": "Tile colours",
-"phone": "Pattern sheet",
+"phone": "'Tile colours' pop-up",
 "start": "Classic",
 "tip": "Colour scheme for the tiles. Your paint is not changed"
 },
@@ -4480,7 +4843,7 @@
 "tip": "Make a random set of matching tile colours"
 }
 ],
-"does": "The colour scheme of the tiles: ready themes, your own mix from one colour, and night tiles.",
+"does": "The colour scheme of the tiles: themes (Classic, Pastel, Ocean, Sunset, Forest, Neon, Greyscale, Paper), your own mix from one colour (Opposites, Neighbours, Three-way, Earthy, Soft; Random picks both), and night tiles.",
 "extra": "Tile colours theme mix palette scheme night",
 "files": [
 "06b-colours.js",
@@ -4491,7 +4854,7 @@
 "colour",
 "harmony"
 ],
-"gotcha": "Your paint is not changed. A colour chosen by hand is not an Undo step.",
+"gotcha": "Your paint is not changed. Picking a theme or mix, Random included, is not an Undo step.",
 "group": 4,
 "id": "tile-colours",
 "kept": "saved in the design",
@@ -4521,10 +4884,15 @@
 ],
 "phone": [
 "top left of the screen",
-"Pattern sheet",
 "'Tile colours' pop-up"
 ]
 },
+"trouble": [
+{
+"do": "Colour choices are not Undo steps: pick a theme again; an earlier own mix is not kept.",
+"see": "Random replaced my tile colours and Undo will not bring them back"
+}
+],
 "where": "'Tile colours' button at the top left: themes are cards there",
 "words": "theme background colour of tiles recolour pastel greyscale paper, ugly colours, change tile colour"
 },
@@ -4611,6 +4979,12 @@
 "'Tile colours' pop-up"
 ]
 },
+"trouble": [
+{
+"do": "Night tiles is on (choosing Neon switches it on once): turn it off under Tile colours.",
+"see": "all the tiles went dark"
+}
+],
 "words": "dark tiles black background, everything went dark, neon does not glow"
 },
 {
@@ -4686,6 +5060,18 @@
 {
 "how": "does not change",
 "to": "colouring-page"
+},
+{
+"how": "changes",
+"to": "curves"
+},
+{
+"how": "changes",
+"to": "gradient"
+},
+{
+"how": "changes",
+"to": "ghost-cursors"
 }
 ],
 "name": "Hide or show guides (the eye)",
@@ -4698,6 +5084,12 @@
 ],
 "phone": []
 },
+"trouble": [
+{
+"do": "The eye (bottom right) is hiding the guides: press it again.",
+"see": "the outlines, curve points, handles or ghost cursors are gone"
+}
+],
 "where": "computer: the eye, bottom right; phone: Menu, Hide or show outlines",
 "words": "eye button lines gone missing outlines marks letters clutter clean view"
 },
@@ -4717,7 +5109,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "lines",
 "label": "Tile outlines",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "on",
 "tip": "Show or hide the lines between tiles"
 },
@@ -4769,10 +5161,16 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet",
+"View sheet (Menu, Move and view)",
 "never-repeating sheet"
 ]
 },
+"trouble": [
+{
+"do": "Both Tile outlines and the eye must be on.",
+"see": "no lines in my saved picture"
+}
+],
 "words": "black borders around tiles in my saved picture, remove lines, grid lines, seams"
 },
 {
@@ -4875,7 +5273,7 @@
 "label": "Zoom",
 "max": 90,
 "min": 10,
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": 32,
 "step": 0.01,
 "tip": "Make the pattern look bigger or smaller"
@@ -4935,11 +5333,17 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet",
+"View sheet (Menu, Move and view)",
 "view buttons, bottom right",
 "never-repeating sheet"
 ]
 },
+"trouble": [
+{
+"do": "Press Fit (bottom right); it changes only the view.",
+"see": "the pattern is lost, far away or off the screen"
+}
+],
 "where": "computer: view buttons bottom right and Pan on the tool strip; phone: pinch, two fingers, and the Fit button",
 "words": "lost my tile, drawing went off screen, blank screen, too big too small, too close far away, centre reset view, scroll move around"
 },
@@ -4960,7 +5364,7 @@
 "label": "Rotate view (degrees)",
 "max": 180,
 "min": -180,
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": 0,
 "step": 0.01,
 "tip": "Turn the whole pattern on screen and in exports"
@@ -5011,10 +5415,16 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet",
+"View sheet (Menu, Move and view)",
 "never-repeating sheet"
 ]
 },
+"trouble": [
+{
+"do": "The view is turned: set Turn back to 0 (Shift+R turns it 15 degrees).",
+"see": "the pattern is crooked or tilted, on screen and in saved pictures"
+}
+],
 "words": "rotate tilt angle sideways upside down crooked"
 },
 {
@@ -5059,6 +5469,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "One tile view is on: choose Whole pattern.",
+"see": "only one tile shows"
+}
+],
 "where": "computer: One tile / Whole pattern, bottom right; phone: Menu",
 "words": "single tile alone isolate, pattern disappeared, only one shape left on screen"
 },
@@ -5106,6 +5522,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "Press F or Show buttons.",
+"see": "all the buttons disappeared"
+}
+],
 "words": "all buttons vanished disappeared menus gone, full screen clean screenshot focus"
 },
 {
@@ -5116,7 +5538,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "jelly",
 "label": "Jelly wobble",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "off",
 "tip": "Make the pattern wobble. Click anywhere to stop"
 }
@@ -5145,9 +5567,15 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet"
+"View sheet (Menu, Move and view)"
 ]
 },
+"trouble": [
+{
+"do": "Jelly wobble is on: click anywhere.",
+"see": "the pattern is wobbling"
+}
+],
 "words": "animation wiggle moving shaking"
 },
 {
@@ -5158,7 +5586,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "morph",
 "label": "Metamorphosis",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "off",
 "tip": "Preview edges changing from straight to your shape, left to right. Editing is paused"
 }
@@ -5185,6 +5613,14 @@
 {
 "how": "part of",
 "to": "view-popup"
+},
+{
+"how": "blocks",
+"to": "paint"
+},
+{
+"how": "blocks",
+"to": "curved-view"
 }
 ],
 "name": "Metamorphosis",
@@ -5196,13 +5632,24 @@
 "View pop-up (bottom right)"
 ],
 "phone": [
-"View sheet"
+"View sheet (Menu, Move and view)"
 ]
 },
+"trouble": [
+{
+"do": "Metamorphosis is on: switch it off in View settings.",
+"see": "the pattern changes shape from left to right and I cannot edit"
+}
+],
 "words": "morph transition escher, editing is paused, cannot draw"
 },
 {
-"back": [],
+"back": [
+{
+"from": "outline",
+"how": "changes"
+}
+],
 "commandKeys": [],
 "controls": [
 {
@@ -5303,6 +5750,14 @@
 {
 "how": "part of",
 "to": "explore"
+},
+{
+"how": "changes",
+"to": "cells"
+},
+{
+"how": "changes",
+"to": "paint-strokes"
 }
 ],
 "name": "Look: what could it be?",
@@ -5324,8 +5779,16 @@
 {
 "back": [
 {
+"from": "repeat-library",
+"how": "changes"
+},
+{
 "from": "strips",
 "how": "changes"
+},
+{
+"from": "metamorphosis",
+"how": "blocks"
 },
 {
 "from": "ball",
@@ -5338,6 +5801,14 @@
 {
 "from": "solid",
 "how": "part of"
+},
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
 }
 ],
 "checks": [
@@ -5357,7 +5828,7 @@
 "computer": "View pop-up (bottom right)",
 "id": "viewSpiral",
 "label": "Curved view",
-"phone": "View sheet",
+"phone": "View sheet (Menu, Move and view)",
 "start": "off",
 "tip": "Bend the pattern into a spiral, a ball or a disc that you can still draw, push and select on, and save as a picture"
 },
@@ -5438,10 +5909,16 @@
 "Curved view bar"
 ],
 "phone": [
-"View sheet",
+"View sheet (Menu, Move and view)",
 "Curved view bar"
 ]
 },
+"trouble": [
+{
+"do": "Press Flat view; the design has not changed.",
+"see": "the pattern is bent into a spiral, ball or disc"
+}
+],
 "where": "computer: Curved, bottom right; phone: Menu",
 "words": "spiral swirl roll ring circle wreath plate arms twist, picture looks bent warped"
 },
@@ -5565,6 +6042,10 @@
 {
 "back": [
 {
+"from": "repeat-library",
+"how": "changes"
+},
+{
 "from": "exact-shapes",
 "how": "blocks"
 }
@@ -5661,11 +6142,11 @@
 "computer": "",
 "id": "aback",
 "label": "Tile settings",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Back to the tile shapes, edges and colours (the Push tool)"
 }
 ],
-"does": "A separate editor for tilings that never repeat (spectre, hat, Penrose, Ammann); only side shapes change, never the layout.",
+"does": "A separate editor for tilings that never repeat (Spectre, Hat to turtle, Penrose rhombs, Penrose kite and dart, Ammann-Beenker, Ammann A2); only side shapes change, never the layout.",
 "extra": "Never repeating spectre hat penrose einstein mode Aperiodic",
 "files": [
 "27a-aperiodic-shapes.js",
@@ -5701,7 +6182,7 @@
 "phone": [
 "top left of the screen",
 "never-repeating sheet",
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "where": "the Never repeating tab at the top of the Repeat library",
@@ -5766,7 +6247,7 @@
 "tip": "Try a random edge"
 }
 ],
-"does": "Shape one side by dragging its dots, or pick a ready-made or random edge; every tile follows.",
+"does": "Shape one side by dragging its dots or with the Push tool, or pick a ready-made edge (Straight, Wave, Bump, Hook, Zigzag, Square notch) or a random one; every tile follows.",
 "extra": "Edge in detail curve dots shape side spectre Random edge surprise shape side spectre",
 "files": [
 "27c-aperiodic-edge-and-saving.js",
@@ -5817,7 +6298,7 @@
 "tip": "Proportions of the hat tile: 60 is the hat, 30 the turtle"
 }
 ],
-"does": "Slides the hat tile's proportions from turtle (30) to hat (60).",
+"does": "Slides the hat tile's proportions, 10 to 80: 30 is the turtle, 60 the hat.",
 "extra": "",
 "files": [
 "22-hat-family-layout.js",
@@ -5861,7 +6342,7 @@
 "computer": "",
 "id": "aclear2",
 "label": "Clear doodles",
-"phone": "Paint sheet",
+"phone": "Paint sheet (Brush, then All settings)",
 "tip": "Remove every doodle"
 }
 ],
@@ -5893,7 +6374,7 @@
 "computer": [],
 "phone": [
 "never-repeating sheet",
-"Paint sheet"
+"Paint sheet (Brush, then All settings)"
 ]
 },
 "words": "paint draw on spectre penrose decorate"
@@ -5919,7 +6400,7 @@
 "tip": "What decides each tile’s colour"
 }
 ],
-"does": "Picks the colour scheme and what decides each tile's colour: the way it faces, its cluster or odd ones.",
+"does": "Picks the colour theme, and what decides each tile's colour: the way it faces, its cluster family, or to pick out the odd ones.",
 "extra": "",
 "files": [
 "27b-aperiodic-drawing.js",
@@ -6008,6 +6489,12 @@
 "top left of the screen"
 ]
 },
+"trouble": [
+{
+"do": "The browser's data was cleared, or it is another browser: open a saved file or backup.",
+"see": "my work is gone after reopening"
+}
+],
 "words": "lost my work, closed the tab, refresh, is it saved, design gone, browser storage, disappeared, vanished"
 },
 {
@@ -6130,6 +6617,12 @@
 "New window"
 ]
 },
+"trouble": [
+{
+"do": "It appears only once changed, and only in this browser: open a project file or a backup otherwise.",
+"see": "my design is not in My designs"
+}
+],
 "where": "computer: My designs, top right; phone: Menu, My designs",
 "words": "gallery lost tile find my old design, where did it go, vanished, deleted by mistake, history of saves, disappeared, vanished"
 },
@@ -6545,7 +7038,7 @@
 "newDesign",
 "newPlain"
 ],
-"gotcha": "Starting something new does not ask: the old design goes to My designs and Undo brings it back.",
+"gotcha": "Starting something new does not ask: the old design stays in My designs (if it had been changed) and one Undo brings it back.",
 "group": 8,
 "id": "new",
 "kind": "window",
@@ -6557,10 +7050,6 @@
 {
 "how": "undone by",
 "to": "undo"
-},
-{
-"how": "part of",
-"to": "surprise"
 },
 {
 "how": "instead of",
@@ -6583,6 +7072,12 @@
 "welcome note"
 ]
 },
+"trouble": [
+{
+"do": "One Undo brings it back; it is also in My designs if it had been changed.",
+"see": "New, Plain tile or a ready-made design replaced my work"
+}
+],
 "where": "computer: New, top right; phone: Menu (top left), New",
 "words": "start again fresh blank empty, starter examples, holiday wrapping paper christmas, reset"
 },
@@ -6711,6 +7206,30 @@
 {
 "how": "does not change",
 "to": "zoom-pan"
+},
+{
+"how": "changes",
+"to": "paint-strokes"
+},
+{
+"how": "changes",
+"to": "layers"
+},
+{
+"how": "changes",
+"to": "outline"
+},
+{
+"how": "changes",
+"to": "smooth-edges"
+},
+{
+"how": "changes",
+"to": "corner-angle"
+},
+{
+"how": "changes",
+"to": "stretch"
 }
 ],
 "name": "Undo and Redo",
@@ -6726,6 +7245,16 @@
 "Undo buttons"
 ]
 },
+"trouble": [
+{
+"do": "Those are not steps: use Fit, or pick the colours again.",
+"see": "Undo does not put back the zoom, the view or the tile colours"
+},
+{
+"do": "History is not kept over a reload: look in My designs for a saved version.",
+"see": "Undo does nothing after reopening the page"
+}
+],
 "words": "mistake go back ctrl+z restore what I had"
 },
 {
@@ -6900,6 +7429,10 @@
 {
 "from": "outline",
 "how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
 }
 ],
 "checks": [
@@ -6959,6 +7492,14 @@
 {
 "from": "eye-button",
 "how": "does not change"
+},
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
 }
 ],
 "checks": [
@@ -7007,7 +7548,16 @@
 "words": "print colour in worksheet children classroom coloring sheet"
 },
 {
-"back": [],
+"back": [
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "paint update P1a",
 "SVG writes each stroke once"
@@ -7045,7 +7595,7 @@
 "tip": "Real-world length of one short side of a tile, for SVG and 3D exports"
 }
 ],
-"does": "The tile outline as a vector file to scale in millimetres, for cutting machines and drawing apps.",
+"does": "One of each tile as a vector file in millimetres, with its colour and painting, for cutting machines and drawing apps.",
 "extra": "Tile outline. The tile outline as a vector file, to scale in millimetres (for cutting machines and drawing apps) Pattern outline. What is on screen as a vector file",
 "files": [
 "15-export.js",
@@ -7055,6 +7605,7 @@
 "fn": [
 "svgText"
 ],
+"gotcha": "Not the whole pattern: only Never repeating has a Pattern outline SVG. For a ready laser sheet use Print kit; a painted tile's file also holds its paint.",
 "group": 9,
 "id": "svg-export",
 "kind": "export",
@@ -7076,6 +7627,12 @@
 "Share window"
 ]
 },
+"trouble": [
+{
+"do": "Not offered for repeating tiles: save a Pattern picture (PNG); SVG holds one of each tile.",
+"see": "I want the whole painted pattern as SVG"
+}
+],
 "words": "vector cricut silhouette laser cutter inkscape illustrator trace"
 },
 {
@@ -7091,6 +7648,10 @@
 {
 "from": "print-kit",
 "how": "instead of"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "commandKeys": [],
@@ -7187,6 +7748,10 @@
 {
 "from": "printing-3d",
 "how": "instead of"
+},
+{
+"from": "outline",
+"how": "changes"
 }
 ],
 "checks": [
@@ -7284,6 +7849,14 @@
 {
 "from": "smooth-edges",
 "how": "changes"
+},
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
 }
 ],
 "checks": [
@@ -7335,7 +7908,16 @@
 "words": "print paper scissors jigsaw puzzle classroom teacher craft by hand"
 },
 {
-"back": [],
+"back": [
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "paper bauble"
 ],
@@ -7403,7 +7985,20 @@
 "words": "christmas ornament decoration paper craft globe sphere print"
 },
 {
-"back": [],
+"back": [
+{
+"from": "repeat-library",
+"how": "changes"
+},
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "paper solid"
 ],
@@ -7471,7 +8066,16 @@
 "words": "print box dice net papercraft gift platonic"
 },
 {
-"back": [],
+"back": [
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "strips: long pictures"
 ],
@@ -7507,7 +8111,7 @@
 "tip": "How many tiles along. It is rounded so that the two ends meet"
 }
 ],
-"does": "A long, low picture of a strip for a border, washi tape or a bookmark, with ends that meet.",
+"does": "A long, low picture of a strip for washi tape, a bookmark, an A4 page border or your own size, with ends that meet.",
 "extra": "Long strip. A long, low picture of the strip for a border, washi tape or a bookmark: the two ends meet",
 "files": [
 "32c-long-strip.js"
@@ -7538,7 +8142,16 @@
 "words": "tape bookmark border print frieze banner"
 },
 {
-"back": [],
+"back": [
+{
+"from": "outline",
+"how": "changes"
+},
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "hidden 3D picture"
 ],
@@ -7712,7 +8325,7 @@
 "tip": "Go back to the app's first guess: no brush strokes, no swap"
 }
 ],
-"does": "A magic-eye picture made from your pattern that hides a heart, star, cat, word, drawing or your own picture.",
+"does": "A magic-eye picture made from your pattern that hides your tile, a heart, star, cat, word, drawing or your own picture.",
 "extra": "Hidden 3D picture magic eye stereogram autostereogram 3d hidden illusion float look through Hidden 3D picture. A picture made from your pattern that hides a shape: look through it and the shape floats out",
 "files": [
 "32d-hidden-picture.js",
@@ -7755,6 +8368,14 @@
 {
 "from": "saved-file",
 "how": "instead of"
+},
+{
+"from": "cells",
+"how": "saved in"
+},
+{
+"from": "paint-strokes",
+"how": "saved in"
 }
 ],
 "checks": [
@@ -7807,6 +8428,12 @@
 "Share window"
 ]
 },
+"trouble": [
+{
+"do": "Links leave out photos and very big paintings: send a project file.",
+"see": "the painting or photo is missing from the link"
+}
+],
 "words": "url send to a friend web address, photo missing from link, link too long, painting dropped"
 },
 {
@@ -7958,7 +8585,7 @@
 "tip": "Close this note. It will not show again"
 }
 ],
-"does": "A first visit opens on a creature with a note offering Surprise me, the tour, ready-made designs or a plain tile.",
+"does": "A first visit opens on a creature with a note offering Surprise me, the tour, ready-made designs or a plain tile. The creature is not saved or an Undo step until something changes.",
 "extra": "",
 "files": [
 "44-first-screen.js",
@@ -7986,10 +8613,6 @@
 },
 {
 "back": [
-{
-"from": "new",
-"how": "part of"
-},
 {
 "from": "eyes-off",
 "how": "part of"
@@ -8036,6 +8659,10 @@
 {
 "how": "part of",
 "to": "new"
+},
+{
+"how": "changes",
+"to": "tile-colours"
 }
 ],
 "name": "Surprise me",
@@ -8052,6 +8679,12 @@
 "welcome note"
 ]
 },
+"trouble": [
+{
+"do": "One Undo brings it back with its colours; a changed design is also in My designs.",
+"see": "Surprise me replaced my tile"
+}
+],
 "words": "random generate inspire idea lucky"
 },
 {
@@ -8157,7 +8790,16 @@
 "words": "more things to do with my tile"
 },
 {
-"back": [],
+"back": [
+{
+"from": "locked-shape",
+"how": "blocks"
+},
+{
+"from": "strips",
+"how": "blocks"
+}
+],
 "commandKeys": [],
 "controls": [
 {
@@ -8224,7 +8866,7 @@
 "characters",
 "characterOf"
 ],
-"gotcha": "Some squares say they cannot be made. Not for strips or fixed shapes.",
+"gotcha": "Some squares say they cannot be made. Not for strips or fixed shapes. Each pick is one Undo step; My designs follows the new tile, so Save a version first to keep the old one.",
 "group": 10,
 "id": "characters",
 "kind": "window",
@@ -8256,10 +8898,29 @@
 "Eight characters window"
 ]
 },
+"trouble": [
+{
+"do": "Press Back in that window, or Undo.",
+"see": "Eight characters changed my tile"
+}
+],
 "words": "variations mutations breed alternatives random shapes"
 },
 {
-"back": [],
+"back": [
+{
+"from": "locked-shape",
+"how": "blocks"
+},
+{
+"from": "strips",
+"how": "blocks"
+},
+{
+"from": "outline",
+"how": "changes"
+}
+],
 "commandKeys": [],
 "controls": [
 {
@@ -8341,7 +9002,16 @@
 "words": "puzzle dissection proof same area animation pieces"
 },
 {
-"back": [],
+"back": [
+{
+"from": "locked-shape",
+"how": "blocks"
+},
+{
+"from": "strips",
+"how": "blocks"
+}
+],
 "checks": [
 "smoothing, brush",
 "quicker sums"
@@ -8457,6 +9127,12 @@
 "New window"
 ]
 },
+"trouble": [
+{
+"do": "Get mine back beside Undo returns your old tile.",
+"see": "Fit my shape changed the kind of repeat"
+}
+],
 "words": "make a tile like a cat horse silhouette, trace upload match"
 },
 {
@@ -8505,7 +9181,12 @@
 "words": "timelapse film replay animation of how I made it"
 },
 {
-"back": [],
+"back": [
+{
+"from": "paint-strokes",
+"how": "changes"
+}
+],
 "checks": [
 "Follow the thread"
 ],
@@ -8540,6 +9221,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "Follow the thread is on: press Esc.",
+"see": "a line is lit up right across the pattern"
+}
+],
 "where": "computer: key t or Find anything (no button on the strip); phone: Paint sheet",
 "words": "connected lines loop maze glow pulse"
 },
@@ -8955,6 +9642,12 @@
 "Keyboard shortcuts window"
 ]
 },
+"trouble": [
+{
+"do": "A window or question is open, or the key was changed or switched off in Keyboard shortcuts.",
+"see": "a keyboard shortcut does nothing"
+}
+],
 "words": "hotkeys shortcut pressed a key by accident, keyboard does nothing, rebind"
 },
 {
@@ -8997,7 +9690,7 @@
 "tip": "Menu: new, your designs, open, clear, explore and other settings"
 }
 ],
-"does": "Clear drawing, save a version, open a file, settings, light or dark, tour, help and reading.",
+"does": "Clear drawing, save a version, open a file, settings, light or dark, tour, help, reading and the ideas board.",
 "extra": "Menu clear open save More",
 "files": [
 "28d-popovers.js",
@@ -9114,7 +9807,12 @@
 "words": "menus disappear when drawing, toolbar vanishes, see-through buttons"
 },
 {
-"back": [],
+"back": [
+{
+"from": "eye-button",
+"how": "changes"
+}
+],
 "checks": [
 "paint update P4"
 ],
@@ -9409,6 +10107,10 @@
 {
 "how": "changes",
 "to": "fill"
+},
+{
+"how": "changes",
+"to": "curves"
 }
 ],
 "name": "Right-click swaps a pair",
@@ -9416,6 +10118,12 @@
 "computer": [],
 "phone": []
 },
+"trouble": [
+{
+"do": "A right-click swaps the pair: right-click again.",
+"see": "the tool suddenly became the eraser, or Grow became Carve"
+}
+],
 "where": "the drawing itself",
 "words": "tool changed by itself, suddenly erasing, secondary mouse button"
 },
@@ -9545,7 +10253,7 @@
 "tip": "Eraser: rub out paint. Press again for what you had before"
 }
 ],
-"does": "Below 700 px the tools are a bottom bar with a pull-up sheet for settings, and More holds the rest.",
+"does": "At 700 px wide or less the tools are a bottom bar (Sculpt, Brush, Eraser, Repeat, Share) with a pull-up sheet for settings; the Menu (top left) holds the rest.",
 "extra": "",
 "files": [
 "37-phone.js",
@@ -9572,6 +10280,7 @@
 "bottom bar"
 ]
 },
+"where": "Sculpt opens the sculpt sheet; Brush then All settings the paint sheet; Repeat the Repeat library; Share the Share window; Menu has New, My designs, Explore, Curved view, Move and view, Settings, Find anything.",
 "words": "mobile small screen bottom sheet cramped where is the button on my phone"
 },
 {
@@ -9657,6 +10366,10 @@
 "how": "does not change"
 },
 {
+"from": "look-window",
+"how": "changes"
+},
+{
 "from": "curved-view",
 "how": "does not change"
 },
@@ -9708,6 +10421,18 @@
 {
 "how": "saved in",
 "to": "saved-file"
+},
+{
+"how": "changes",
+"to": "curves"
+},
+{
+"how": "changes",
+"to": "sculpt-marks"
+},
+{
+"how": "saved in",
+"to": "share-link"
 }
 ],
 "name": "Cells",
@@ -9724,6 +10449,14 @@
 {
 "back": [
 {
+"from": "push",
+"how": "changes"
+},
+{
+"from": "curves",
+"how": "changes"
+},
+{
 "from": "smooth-edges",
 "how": "changes"
 },
@@ -9738,6 +10471,10 @@
 {
 "from": "tile-outlines",
 "how": "does not change"
+},
+{
+"from": "undo",
+"how": "changes"
 },
 {
 "from": "cells",
@@ -9767,6 +10504,70 @@
 {
 "how": "changes",
 "to": "picture-export"
+},
+{
+"how": "changes",
+"to": "svg-export"
+},
+{
+"how": "changes",
+"to": "colouring-page"
+},
+{
+"how": "changes",
+"to": "printing-3d"
+},
+{
+"how": "changes",
+"to": "print-kit"
+},
+{
+"how": "changes",
+"to": "cut-out"
+},
+{
+"how": "changes",
+"to": "bauble"
+},
+{
+"how": "changes",
+"to": "solid-kit"
+},
+{
+"how": "changes",
+"to": "hidden-3d"
+},
+{
+"how": "changes",
+"to": "long-strip"
+},
+{
+"how": "changes",
+"to": "curved-view"
+},
+{
+"how": "changes",
+"to": "curves"
+},
+{
+"how": "changes",
+"to": "fill"
+},
+{
+"how": "changes",
+"to": "sculpt-marks"
+},
+{
+"how": "changes",
+"to": "take-apart"
+},
+{
+"how": "changes",
+"to": "look-window"
+},
+{
+"how": "changes",
+"to": "text"
 }
 ],
 "name": "Outline",
@@ -9794,7 +10595,19 @@
 "how": "does not change"
 },
 {
+"from": "curves",
+"how": "changes"
+},
+{
 "from": "smooth-step",
+"how": "changes"
+},
+{
+"from": "keep-one-piece",
+"how": "changes"
+},
+{
+"from": "reset-round",
 "how": "changes"
 },
 {
@@ -9866,6 +10679,14 @@
 "how": "does not change"
 },
 {
+"from": "look-window",
+"how": "changes"
+},
+{
+"from": "undo",
+"how": "changes"
+},
+{
 "from": "thread",
 "how": "needs"
 }
@@ -9898,6 +10719,54 @@
 {
 "how": "saved in",
 "to": "saved-file"
+},
+{
+"how": "changes",
+"to": "picture-export"
+},
+{
+"how": "changes",
+"to": "svg-export"
+},
+{
+"how": "changes",
+"to": "colouring-page"
+},
+{
+"how": "changes",
+"to": "cut-out"
+},
+{
+"how": "changes",
+"to": "bauble"
+},
+{
+"how": "changes",
+"to": "solid-kit"
+},
+{
+"how": "changes",
+"to": "hidden-3d"
+},
+{
+"how": "changes",
+"to": "long-strip"
+},
+{
+"how": "changes",
+"to": "curved-view"
+},
+{
+"how": "changes",
+"to": "thread"
+},
+{
+"how": "changes",
+"to": "objects-list"
+},
+{
+"how": "saved in",
+"to": "share-link"
 }
 ],
 "name": "Strokes",

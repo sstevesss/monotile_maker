@@ -1,17 +1,17 @@
 """Ask the feature map what deals with something, in everyday words:  python tools/feature.py jagged edge
 
 Reads features/built.json (made by tools/make_features.py) and, for line numbers, CODE-NOTES.md. Standard library only.
-Up to five features in full, best first, then the names of other matches.
+The best two features in full, then one line each for the next five. For one of those in full, ask by its id: feature.py smooth-edges
 """
 import difflib, json, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FULL, NAMES = 5, 12
+FULL, LINES = 2, 5
 STOP = set("a an and are as at be but by can cant do does doesnt dont for from get got have how i if in is it its me my no not "
            "of off on one or so some that the their them then there these this to up was what when where which why will with "
            "wont you your did didnt would could should am been being has had go goes going gone went want thing something".split())
 # how much a word counts by where it was found
-WEIGHT = {"name": 10, "words": 9, "labels": 6, "does": 4, "gotcha": 3, "tips": 2, "extra": 1.5}
+WEIGHT = {"name": 10, "words": 9, "trouble": 8, "labels": 4, "does": 4, "gotcha": 3, "tips": 2, "extra": 1.5}
 
 
 def stem(w):
@@ -39,7 +39,7 @@ def tokens(text):
 def texts(n):
     c = n["controls"]
     return {"name": n["name"] + " " + n["id"], "words": n.get("words", ""), "labels": " ".join(x["label"] for x in c),
-            "does": n["does"], "gotcha": n.get("gotcha", ""), "tips": " ".join(x["tip"] for x in c), "extra": n["extra"]}
+            "does": n["does"], "gotcha": n.get("gotcha", ""), "trouble": " ".join(t["see"] for t in n.get("trouble", [])), "tips": " ".join(x["tip"] for x in c), "extra": n["extra"]}
 
 
 def search(nodes, query):
@@ -87,8 +87,8 @@ def note_places(anchors):
     return out
 
 
-def controls_text(n):
-    """where each control is, what it starts at and how far it goes"""
+def controls_text(n, q=()):
+    """where each control is, what it starts at and how far it goes; those the question names come first"""
     out, seen = [], set()
     for c in n["controls"]:
         if c["label"] == "Close":
@@ -100,22 +100,22 @@ def controls_text(n):
         key = (name, line)
         if line and key not in seen:
             seen.add(key)
-            out.append((0 if rng else 1, f"    {name} (#{c['id']}): {line}"))
-    out.sort(key=lambda x: x[0])  # settings with a value first
+            out.append((0 if set(q) & {stem(w) for w in tokens(name)} else 1 if rng else 2, f"    {name} (#{c['id']}): {line}"))
+    out.sort(key=lambda x: x[0])  # then settings with a value
     lines = [t for _, t in out]
-    if len(lines) > 7:
-        rest = [l.split("(#")[1].split(")")[0] for l in lines[7:]]
-        lines = lines[:7] + [f"    ... and {len(rest)} more: " + ", ".join("#" + i for i in rest)]
+    if len(lines) > 5:
+        rest = [l.split("(#")[1].split(")")[0] for l in lines[4:]]
+        lines = lines[:4] + [f"    ... and {len(rest)} more: " + ", ".join("#" + i for i in rest[:8]) + (", ..." if len(rest) > 8 else "")]
     return lines
 
 
-def full(n, names):
+def full(n, names, q=()):
     out = [f"{n['name']}  [{n['kind']}: {n['id']}]", f"  {n['does']}"]
     if n.get("where"):
         out.append(f"  Where: {n['where']}")
     if n["commandKeys"]:
         out.append("  Keys: " + "  ".join(n["commandKeys"]))
-    lines = controls_text(n)
+    lines = controls_text(n, q)
     if lines:
         out += ["  Controls:"] + lines
     tip = next((c["tip"] for c in n["controls"] if c["tip"]), "")
@@ -125,6 +125,7 @@ def full(n, names):
         out.append(f"  Remembered: {n['kept']}")
     if n.get("gotcha"):
         out.append(f"  Watch out: {n['gotcha']}")
+    out += [f"  If \"{t['see']}\": {t['do']}" for t in n.get("trouble", [])]
     if n["files"]:
         out.append("  Code: " + ", ".join("src/js/" + f for f in n["files"]) + (f"  ({', '.join(n['fn'])})" if n.get("fn") else ""))
     if n.get("notes"):
@@ -166,10 +167,16 @@ def main(argv):
         print(f"Nothing in the feature map matches \"{query}\". Nearest: " + "; ".join(nearest(nodes, query)))
         print("Try other everyday words, or look through the index at the top of FEATURES.md.")
         return 1
-    print("\n\n".join(full(n, names) for _, n in found[:FULL]))
-    rest = [f"{n['name']} ({n['id']})" for _, n in found[FULL:FULL + NAMES]]
-    if rest:
-        print(f"\nAlso matched ({len(found) - FULL}): " + "; ".join(rest) + ("; ..." if len(found) > FULL + NAMES else ""))
+    q = {stem(w) for w in tokens(query) if w not in STOP}
+    if found[0][0] >= 1000:  # asked for by its name or id
+        print(full(found[0][1], names, q))
+        return 0
+    print("\n\n".join(full(n, names, q) for _, n in found[:FULL]))
+    # the rest only as far as they are near the best
+    more = [n for score, n in found[FULL:FULL + LINES] if score > found[0][0] * 0.2]
+    if more:
+        print("\nAlso (ask by the id for more):")
+        print("\n".join(f"  {n['name']} [{n['id']}]: {n['does']}" for n in more))
     return 0
 
 
