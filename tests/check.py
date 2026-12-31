@@ -17784,6 +17784,11 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("clean edges: Smooth step turns Smooth edges up to 8 in the same Undo step", ss["up"] == 8 and ss["steps"] == 1 and ss["back"] == 0 and ss["again"] == 8, ss)
     check("... when nothing more can be done it says so and adds no step; with only the line left to do, it does that", ss["said"].startswith("This is as smooth as it gets.") and ss["no"] == 0 and ss["only"] == [8, 1, 2], ss)
 
+    # (the page is shared with the parts after this one: they start at 0 again)
+    page.evaluate("sessionStorage.removeItem('realSmooth');localStorage.clear()")
+    page.reload()
+    check("clean edges: the page is handed on starting at 0 again, as the recordings need", page.evaluate("smoothNew()") == 0 and page.evaluate(val_) == 0)
+
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched
     page.set_viewport_size({"width": 1280, "height": 800})
     page.evaluate("localStorage.clear()")
