@@ -95,7 +95,7 @@ How it works in one line: a strip is an ordinary repeat whose rows are kept apar
 ## Build and check
 1. Edit `src/page.html` and `src/js/NN-*.js`, never `index.html`; then `python build.py`.
 2. While working: `python tests/check.py word` runs the parts with that word in their title (`--list` shows them).
-3. Before every push: `python tests/check.py` (about 9 minutes on this computer; longer while a game is running, then use `CHECK_WORKERS=4`). Do not edit files while it runs.
+3. Before every push: `python tests/check.py` (18 to 24 minutes on this computer on 2026-12-31; longer while a game is running, then use `CHECK_WORKERS=4`). Do not edit files while it runs.
 4. Timings: `tests/bench.py`, `bench_real.py`, `bench_fine.py`, `bench_finesq.py`, `bench_spiral.py`. Compare only runs from the same computer.
 5. A new computer needs `pip install playwright` and `playwright install chromium`, and perhaps one `--record` run on an unchanged checkout (see CLAUDE.md about golden files).
 6. **Flaky parts** (fail now and then in a full run, pass alone): "never repeating: a reload comes back to it", the two "changed keys" parts, the two stamp parts ("stamp and its painting after a reload", "your stamps have a row of their own"), and the Follow the thread part (P11). Re-run a failing part alone first.

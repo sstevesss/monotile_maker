@@ -3,4 +3,5 @@ tests/_tmp_*
 tools/_starter_*.png
 .claude/*
 !.claude/launch.json
+!.claude/rules/
 /research articles/
