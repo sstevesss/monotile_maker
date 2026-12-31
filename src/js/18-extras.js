@@ -5,12 +5,13 @@ const pickOne=a=>a[Math.random()*a.length|0];
 // quiet (the welcome note's button, 44): no message under it
 $('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};
   surpriseTile(Math.random,before.count);
-  remember(before);refresh();
+  remember(before);refresh();surpriseSig=gallerySig();
   if(how&&how.quiet){say('');return;}
   say('Here you go. Undo gets your old tile back.',true);
   const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
+  const n=document.createElement('button');n.id='noEyes';n.textContent='No eyes';n.title='Take the eyes off (Undo puts them back)';n.onclick=eyesOff;$('status').append(' ',n);
 };
 // jelly: the finished picture is bent by a travelling wave, so tiles and drawings stay joined
 const still=document.createElement('canvas');let wobbling=0;

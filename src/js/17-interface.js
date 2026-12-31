@@ -369,7 +369,8 @@ let asking=null;
 function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
   if(!always){
     if(aperOn()||!edited()||(untouched()&&!S.paint.some(a=>a)&&!S.art.length)){if($('status').querySelector('button'))say('');yes();return;}
-    galleryFlush();say('');yes();galleryReplaced();return;
+    galleryFlush();const filed=!!galleryCur[galleryKey()];   // (an untouched surprise has no entry: nothing is "kept")
+    say('');yes();galleryReplaced('',filed);return;
   }
   $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }

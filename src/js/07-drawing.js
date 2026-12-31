@@ -197,6 +197,11 @@ function draw(hoverOnly){
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
       const cs=px.map(p=>GRID.centre(...p)),m=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length),at=P(M,...m);
+      // a letter never sits on an eye: it moves down below any it would touch
+      const eyes=S.art.filter(r=>r.s===s&&hasEyes(r)).map(r=>{
+        const Bi=invA(Bm()),F=r.g.F,d=linOf(r.T,[Bi[0]*F[0]+Bi[2]*F[1],Bi[1]*F[0]+Bi[3]*F[1]]);
+        return [...P(M,...ap(r.T,...r.g.o)),Math.hypot(M.a*d[0]+M.c*d[1],M.b*d[0]+M.d*d[1])];});
+      for(let i=0;i<8;i++){const e=eyes.find(e=>Math.hypot(at[0]-e[0],at[1]-e[1])<e[2]+13);if(!e)break;at[1]=e[1]+e[2]+14;}
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }

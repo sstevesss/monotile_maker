@@ -361,10 +361,10 @@ $('saveState').onclick=()=>{
   openDesigns();
 };
 // before something replaces the design on screen: keep it now, and after: say so, with Undo
-function galleryReplaced(msg){
+function galleryReplaced(msg,filed){
   const key=galleryKey(),id=galleryCur[key];
   const st=$('status'),txt=(st.textContent?st.textContent.replace(/\.?$/,'. '):(msg||'Done. '))+
-    (galleryState==='failed'?'Undo brings yours back.':'Your earlier design is kept in My designs.');
+    (galleryState==='failed'||!filed?'Undo brings yours back.':'Your earlier design is kept in My designs.');
   say(txt,true);
   const u=document.createElement('button');u.textContent='Undo';u.title='Put back the design you had (Ctrl+Z)';
   u.onclick=()=>{$('undo').click();say('');};st.append(' ',u);

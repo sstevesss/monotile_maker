@@ -108,7 +108,7 @@ $('share').onclick=()=>shareClick($('shareNote'));
 // Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
 // The link is then taken out of the address, so reloading keeps your own work.
 async function openLink(){
-  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
+  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello(true);
   history.replaceState(null,'',location.href.split('#')[0]);
   await galleryBrought;const r=await openShared(m[1]);if(r!==true)say(r,true);
 }
@@ -121,7 +121,9 @@ async function openShared(text){
   if(o&&o.app==='monotile'&&typeof o.share==='string'){try{say(codeAdd(o),true);return true;}catch(e){return broken;}}
   const name=o&&o.meta&&typeof o.meta.name==='string'&&o.meta.name?` "${o.meta.name.slice(0,80)}"`:'';
   let opened=false;
-  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
+  // "yours" only if there is something of theirs to bring back (not a first visit's creature or plain squares)
+  const had=past.length>0||!!galleryCur[galleryKey()]||(typeof firstSt==='undefined'||!firstSt)&&!plainNow();
+  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+(had?'. Undo brings yours back':''))===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
   if(count===1||count===2||count>2){

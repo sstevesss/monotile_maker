@@ -62,6 +62,7 @@ function cmdAll(){
     add((pb.one?'Stamp: ':'Brush: ')+name,small,'paint draw magic pattern',()=>{curBrush=pb;cmdPaint('pattern');});
   for(const [k,name] of Object.entries(STAMP_NAMES))add('Stamp: '+name,'Stamp','sticker',()=>{$('stampKind').value=k;cmdPaint('stamp');},'',rep);
   for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape'],['tri','Triangle'],['ngon','Polygon (hexagon, pentagon...)'],['star','Star'],['round','Rounded rectangle'],['poly','Corners (click each corner)']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
+  if(S.art.some(hasEyes))add('No eyes','Look','eyes take off remove creature face',eyesOff,'Take the eyes off (Undo puts them back)',rep);
   const th=$(never?'atheme':'theme');
   for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
   for(const b of [...$('starters').children,...$('moreStarters').children])add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);

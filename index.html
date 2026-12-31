@@ -36,6 +36,9 @@ body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
 </style>
 </head>
 <body>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Every tile here is the same tile. Drag an edge and they all change.</p>
+  <button id="helloSurprise" title="Make another creature like this: a new shape and new colours. Press it as often as you like"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
+  <div class="row"><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button><button id="helloStarters" title="Ready-made designs to start from">Ready-made designs</button><button id="helloOk" title="Close this note and start from plain squares">Plain tile</button></div></div>
 <style>
 /* the artwork fills the window; everything else floats over it */
 #main{position:fixed;inset:0}
@@ -1071,9 +1074,6 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Every tile here is the same tile. Change one and they all change.</p>
-  <button id="helloSurprise" title="Make another creature like this: a new shape and new colours. Press it as often as you like"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
-  <div class="row"><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button><button id="helloStarters" title="Ready-made designs to start from">Ready-made designs</button><button id="helloOk" title="Close this note and start from plain squares">Plain tile</button></div></div>
 <div id="tourDim" hidden></div>
 <div id="tourDot" hidden></div>
 <div id="tourCard" role="dialog" aria-label="A look round" aria-describedby="tourText" tabindex="-1" hidden>
@@ -1187,7 +1187,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 <dialog id="newWin" class="sheet" aria-labelledby="newTitle">
   <header><h2 id="newTitle">New</h2><button id="newClose" class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="sheetBody">
-    <p class="hint">What you have now is kept in My designs.</p>
+    <p class="hint" id="newKept">What you have now is kept in My designs.</p>
     <h3>Start plain</h3>
     <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
     <h3>Start from a design</h3>
@@ -2768,7 +2768,10 @@ function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);reme
 // A step that moved the view sliders (a change of kind moves the corner angle and stretch, Fit my shape turns the view as
 // well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
 const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
-const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
+// (a step that changes the tile colours with the design keeps them in its view too: a person's own mix as well)
+const themeNow=()=>({name:$('theme').value,mix:THEMES[MY_MIX]});
+function themeBack(t){if(t.mix)keepMix(t.mix);useTheme($('theme').value=t.name);inkPreviews();}
+const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,k==='theme'?themeNow():val(k)]));return c;};
 function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();galleryStepOut(b,future);future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
 function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();galleryStepOut(b);past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
@@ -3097,6 +3100,11 @@ function draw(hoverOnly){
     for(let s=0;s<2;s++){
       const px=tilePixels(s);if(!px.length)continue;
       const cs=px.map(p=>GRID.centre(...p)),m=[0,1].map(i=>cs.reduce((t,p)=>t+p[i],0)/px.length),at=P(M,...m);
+      // a letter never sits on an eye: it moves down below any it would touch
+      const eyes=S.art.filter(r=>r.s===s&&hasEyes(r)).map(r=>{
+        const Bi=invA(Bm()),F=r.g.F,d=linOf(r.T,[Bi[0]*F[0]+Bi[2]*F[1],Bi[1]*F[0]+Bi[3]*F[1]]);
+        return [...P(M,...ap(r.T,...r.g.o)),Math.hypot(M.a*d[0]+M.c*d[1],M.b*d[0]+M.d*d[1])];});
+      for(let i=0;i<8;i++){const e=eyes.find(e=>Math.hypot(at[0]-e[0],at[1]-e[1])<e[2]+13);if(!e)break;at[1]=e[1]+e[2]+14;}
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText('AB'[s],...at);ctx.fillStyle='#15161c';ctx.fillText('AB'[s],...at);
     }
   }
@@ -7014,7 +7022,7 @@ function artScaled(art,r){
 // once moves the stroke in every copy: records keep their T. Lines and fill outlines get extra points where the movement
 // bends them (so a straight line can curve with the tile; not finer than a cell, inside which the movement is even). Like
 // the paint on a rubber sheet, widths follow how much the tile is squeezed or stretched there (in both directions at
-// once, so lines stay round); shapes take the stretch over their own size, and stamps only grow or shrink.
+// once, so lines stay round); shapes take the stretch over their own size; stamps move and keep their size.
 const BEND=0.04; // grid units a moved line may stray from the true bent path before a point is added
 // The local stretch at (x,y), with q = fwd(x,y): [a,b,c,d] in grid units (columns: where a small step along x and along
 // y goes), measured on both sides of the point; the gentler is kept, so a point right at a tile edge (where one tile's
@@ -7140,7 +7148,8 @@ function moveParts(g,fwd,smooth){
     if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
-    if(g.k==='stamp'||g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    // (a stamp moves with the tile and keeps its size: an eye near a push would swell or shrink)
+    if(g.k==='stamp'){}else if(g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
     else{
       // the shape's own axes, measured across its whole size, so it stretches with the tile
       const B=Bm(),Bi=invA(B),F=[];
@@ -11609,7 +11618,7 @@ function fitFind(T,sym,N,count,which,seed=1){return fitAside(()=>{
 // ----- the window (#fitWin): the shape first, then every kind of repeat, the closest first -----
 var fitSt={shape:null,run:0,list:[]};
 const fitLook=()=>({angle:val('angle'),stretch:val('stretch'),rot:val('rot')});
-function fitSet(v){for(const k of ['angle','stretch','rot','smooth'])if(k in v)setSlider(k,v[k]);}
+function fitSet(v){for(const k of ['angle','stretch','rot','smooth'])if(k in v)setSlider(k,v[k]);if(v.theme)themeBack(v.theme);}
 function fitOpen(mask){
   if(stripNo('Fit my shape')||lockedSay())return;
   const T=fitShape(mask);if(!T){say('That shape is too small or blank. Try a solid shape.');return;}
@@ -11688,6 +11697,7 @@ const CHARACTERS={
   Pebble:'Worn smooth, like a stone from a river',Cushion:'Every edge puffs out or curves in',Ribbon:'One long flowing wave',
   Cookie:'Round bites, and the knobs that fill them',Stretch:'Pulled out long and thin',Octopus:'Long arms with round ends',
   Zigzag:'Even teeth all the way round',Hedgehog:'Sharp spikes, far apart'};
+const SOFT_SIDE=350;   // how many times a side of 96 pieces is evened out under a surprise's character
 function seeded(n){let s=Math.imul(n|0,2654435761)^0x5bd1e995;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 // the side of a square with the tile's area, where a cell edge is one unit long
 function tileSize(){const b=basis(0);return Math.sqrt(G.K/S.count*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c));}
@@ -11700,11 +11710,13 @@ function evenly(d,n){
 }
 // One side (or its first half) as runs of points, each run a smooth curve or (2 points) a straight line; sharp where runs meet.
 // d: the side now, U: the tile's size, k: strength 0-1, close: follow the side as it is, unsmoothed, R: random numbers, the same ones whatever the strength
-function characterRuns(name,d,U,k,R,half,close){
+// soft (Surprise me, 18b): every character is laid on a well smoothed side, so random changes leave no hooks under it
+function characterRuns(name,d,U,k,R,half,close,well){
   const n=96,[raw,L]=evenly(d,n),ends=t=>Math.min(1,t/0.06,(1-t)/0.06);
-  const base=smoothRun(raw,name==='Pebble'?Math.round(400*k):name==='Cushion'||name==='Ribbon'?Math.round(60*k):close?0:6),soft=smoothRun(base,60);
+  const base=smoothRun(raw,well?Math.max(SOFT_SIDE,name==='Pebble'?Math.round(400*k):0):name==='Pebble'?Math.round(400*k):name==='Cushion'||name==='Ribbon'?Math.round(60*k):close?0:6),soft=smoothRun(base,60);
   // the place x along the side (0-1) and h out from it
   const at=(x,h)=>{
+    if(well){const e=Math.max(0,Math.min(1,(half?x:Math.min(x,1-x))/0.22));h*=e*e*(3-2*e);}   // (the side leaves its corners as it was: two decorated sides there made needles)
     const f=Math.min(n-1e-9,Math.max(0,x*n)),i=Math.floor(f),p=lerp(base[i],base[i+1],f-i),a=soft[Math.max(0,i-2)],b=soft[Math.min(n,i+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
     return [p[0]+(b[1]-a[1])/l*h,p[1]-(b[0]-a[0])/l*h];
   };
@@ -11740,7 +11752,7 @@ function characterRuns(name,d,U,k,R,half,close){
   // Octopus: each arm goes out, round its end and back, bending a little
   const w=many(0.55,half?1:3),out=[];let x=0;
   for(let i=0;i<w;i++){
-    const c=(i+0.5)/w+(R()-0.5)*0.2/w,s=(i%2?-1:1)*sg,h=k*(0.42+0.16*R())*Math.min(U,L*1.1),r=Math.min(0.085*U,0.22*L/w),bend=(R()-0.5)*0.5*h;
+    const c=(i+0.5)/w+(R()-0.5)*0.2/w,s=(i%2?-1:1)*sg,h=k*(0.42+0.16*R())*Math.min(U,L*1.1),r=well?Math.min(0.11*U,0.26*L/w):Math.min(0.085*U,0.22*L/w),bend=(R()-0.5)*0.5*h;
     const line=y=>bend*y*y/(h*h||1),pts=[];
     out.push(...run(x,Math.max(x+0.01,c-1.9*r/L)));
     for(let j=1;j<=10;j++){const y=(h-r)*j/10;pts.push([-r*(1+0.5*Math.pow(1-j/10,3)),y]);}
@@ -11752,7 +11764,7 @@ function characterRuns(name,d,U,k,R,half,close){
   out.push(...run(x,1));return [out];
 }
 // the whole tile in a character: a curve to try, or null
-function characterCurve(cur,name,k,seed,close){
+function characterCurve(cur,name,k,seed,close,well){
   const B=curveMetric(),flat=curveFlats(cur),U=tileSize(),P=[],sm=[],tol=close?0.06:Math.max(0.12,S.N/400);
   cur.sd.forEach(([s,b,g,rev],i)=>{
     if(P[i])return;
@@ -11760,7 +11772,7 @@ function characterCurve(cur,name,k,seed,close){
     if(b===i&&!rev){P[i]=bezLine(a,z);sm[i]=[false,false];return;}   // on a mirror
     const half=b===i;let use=d;
     if(half){const c=lerp(a,z,0.5);let m=1,best=Infinity;d.forEach((p,j)=>{const e=(p[0]-c[0])**2+(p[1]-c[1])**2;if(j&&e<best){best=e;m=j;}});use=d.slice(0,m).concat([c]);}
-    const runs=characterRuns(name,use.map(B.to),U,k,R,half,close),most=half?(CURVE_MAX-1)>>1:CURVE_MAX-1;
+    const runs=characterRuns(name,use.map(B.to),U,k,R,half,close,well),most=half?(CURVE_MAX-1)>>1:CURVE_MAX-1;
     const lines=runs.filter(r=>r.length<4).length,each=Math.max(1,Math.floor((most-lines)/Math.max(1,runs.length-lines)));
     let p=[use[0].slice()],f=[false];
     for(const r of runs){const c=bezFit(r,tol,each).map(B.from);p.push(...c.slice(1));for(let j=3;j<c.length;j+=3)f.push(j<c.length-1);}
@@ -11849,7 +11861,7 @@ function longness(){
 // The tile on screen taken into a character: {tile, k: the strength that worked, from and to: the curves, when the sides are
 // the same ones}, or null if it would not fit (or, for Stretch, if the tiles cannot come out longer here).
 // S is left as it was.
-function characterOf(name,strength,seed){
+function characterOf(name,strength,seed,well){
   const before=copy(S),sizes=tileSizes(),oldSh=shapes(),traced=S.curve&&S.curve.sig===cellSig()?S.curve:curveTrace(cellSig());let out=null;
   const take=(r,cur,k)=>{
     S.s=r.s.slice();S.h=r.h.slice();S.curve=null;
@@ -11864,7 +11876,7 @@ function characterOf(name,strength,seed){
   // several layouts are tried at each strength before settling for a gentler one, so arms and spikes find room
   const ways=name==='Octopus'||name==='Hedgehog'?8:name==='Cookie'||name==='Zigzag'?3:2;
   for(let k=strength,i=0;i<16&&!out;i++,k*=i>8?0.7:0.86)for(let w=0;w<ways&&!out;w++){
-    const cur=characterCurve(traced,name,k,seed*31+w,i>3);if(rigOf(cur).bad)continue;const r=cellsFor(cur);if(r)take(r,cur,k);}
+    const cur=characterCurve(traced,name,k,seed*31+w,!well&&i>3,well);if(rigOf(cur).bad)continue;const r=cellsFor(cur);if(r)take(r,cur,k);}
   return out;
 }
 
@@ -12185,7 +12197,7 @@ function openFile(text,name){
       try{openProject(w);}catch(e){load(before);if(mixWas)keepMix(mixWas);useTheme($('theme').value=theme);$('straight').checked=straight;cache=null;refresh();throw e;}
       if(mine){keepDesign(before.count,mine);keptDoc[before.count]=before[DOC];keptSig[before.count]=galleryMarkOf(before[DOC]);}
       if(G.fixed&&!(before.count>2)){slots[before.count+before.sym]={t:before,angle:angle0,stretch:stretch0,sig:galleryMarkOf(before[DOC])};cameFrom={count:before.count,sym:before.sym};}  // One tile / Two tiles lead back to it (17)
-      aper.leave();before.view={angle:angle0,stretch:stretch0};remember(before);refresh();
+      aper.leave();before.view={angle:angle0,stretch:stretch0,theme:{name:theme,mix:mixWas}};remember(before);refresh();
     }
     say('Opened '+name);return true;
   }catch(e){if(gWas){galleryCur[gk]=gWas;galleryKeep();}if(gLost)galleryLost[gk]=gLost;else delete galleryLost[gk];gallerySync();say(e&&e.message==='pics'?'That file has a picture this page cannot use (it is not a plain PNG, JPEG or WebP, or it is too big), so it was not opened.':'That file could not be opened. It may be damaged.');return false;}
@@ -12578,7 +12590,8 @@ let asking=null;
 function ask(text,yes,no,words=['Replace','Keep mine'],always=false){
   if(!always){
     if(aperOn()||!edited()||(untouched()&&!S.paint.some(a=>a)&&!S.art.length)){if($('status').querySelector('button'))say('');yes();return;}
-    galleryFlush();say('');yes();galleryReplaced();return;
+    galleryFlush();const filed=!!galleryCur[galleryKey()];   // (an untouched surprise has no entry: nothing is "kept")
+    say('');yes();galleryReplaced('',filed);return;
   }
   $('askText').textContent=text;$('askYes').textContent=words[0];$('askNo').textContent=words[1];$('ask').hidden=false;asking={yes,no};$('askYes').focus();
 }
@@ -14542,12 +14555,13 @@ const pickOne=a=>a[Math.random()*a.length|0];
 // quiet (the welcome note's button, 44): no message under it
 $('surprise').onclick=how=>{
   stopReplay();
-  const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};
   surpriseTile(Math.random,before.count);
-  remember(before);refresh();
+  remember(before);refresh();surpriseSig=gallerySig();
   if(how&&how.quiet){say('');return;}
   say('Here you go. Undo gets your old tile back.',true);
   const b=document.createElement('button');b.id='again';b.textContent='Another';b.title='Make another surprise';b.onclick=()=>$('surprise').click();$('status').append(' ',b);
+  const n=document.createElement('button');n.id='noEyes';n.textContent='No eyes';n.title='Take the eyes off (Undo puts them back)';n.onclick=eyesOff;$('status').append(' ',n);
 };
 // jelly: the finished picture is bent by a travelling wave, so tiles and drawings stay joined
 const still=document.createElement('canvas');let wobbling=0;
@@ -14614,13 +14628,19 @@ function printCanvas(width,height,blank,fresh,keep){
 
 // ---------- Surprise me: a tile worth a big button (reviews/20g) ----------
 // surpriseTile(rnd,count) puts a new creature on screen: a kind of repeat that takes curves well, two mild random changes,
-// one of the characters (14b) for smooth sides, bright colours and, three times in four, two eyes in the roomiest part of
-// each tile. Every choice comes from rnd, so a seeded one gives the same tile again. It only changes the state and the
+// one of the characters (14b) on a well smoothed side, bright colours and two eyes in the roomiest part of each tile.
+// A result with a hook, a thin neck or a side left straight is turned down (surpriseFault) and another is made. Every choice comes from rnd, so a seeded one gives the same tile again. It only changes the state and the
 // sliders: the Undo step, saving and redrawing are the caller's (18, and the first screen, 44).
-const SURPRISE_KINDS=['p1','p2','p3','p4','pg','pgg','p4g','tp1','tp2','fp3'];   // (p6, fp6 and p31m tried: tiles too small and busy at the usual zoom)
-const SURPRISE_CHARS=['Ribbon','Ribbon','Octopus','Octopus','Cookie','Cookie','Cushion','Cushion','Zigzag'];
+// (p6, fp6, p31m and p4g tried: tiles too small and busy at the usual zoom, or they read as a grid. The kinds listed once are
+// the small busy ones, picked a third as often as the square ones.)
+const SURPRISE_KINDS=['p1','p1','p1','p2','p2','p2','p4','p4','p4','pg','pg','pg','pgg','pgg','pgg','p3','tp1','tp2','fp3'];
+const SURPRISE_CHARS=['Ribbon','Ribbon','Octopus','Octopus','Cushion','Cushion'];   // (Zigzag and Cookie tried: teeth and round bites read as hooks and stubs at the corners)
 const SURPRISE_COLOURS=['Classic','Ocean','Sunset','Neon','Forest','Pastel'];
-const SURPRISE_TRIES=6;
+const SURPRISE_TRIES=24;
+// the last surprise (never the same kind or the same character twice in a row) and the one now on screen (the tour, 41)
+var surpriseLast=null,surpriseSig='';
+// how strong each character is (the least; up to 0.2 more): where it mostly passes the quality gate
+const SURPRISE_STRENGTH={Cushion:0.5,Ribbon:0.4,Octopus:0.45};
 // how far (as a share of the tile's width, on average along the edge) a result must be from the plain tile
 const SURPRISE_FAR=0.035;
 // the kinds that can be drawn at all with this many tiles: never a strip or a locked kind
@@ -14683,37 +14703,83 @@ function surpriseFar(plain){
   for(let s=0;s<S.count;s++)for(const l of uprightLoops(s))for(let i=0;i<l.length;i+=2){sum+=edgeDistance(l[i],l[i+1],plain[s]);n++;}
   return n?sum/n/tileSize():0;
 }
+// ----- the quality gate: measured on the curves themselves, as seen on screen -----
+// What is wrong with the tile's edge, or '': 'spur' (a corner drawn out to a needle), 'hook' (a sharp curl), 'nick' (a small
+// wiggle beside a corner),
+// 'thin' (a neck or a slit much thinner than the rest) or 'straight' (a side left as it was, though its kind lets it move).
+// Distances are shares of U, the width of a tile; the sides are walked in steps of U/80.
+function surpriseFault(cur){
+  const B=basis(val('rot')),U=tileSize(),h=U/80,seen=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]];
+  const angle=(a,b,c)=>Math.atan2((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]));
+  for(const list of cur.lp){
+    const loop=[],starts=[];
+    for(const i of list){
+      const P=cur.P[i],[,b,,rev]=cur.sd[i],d=[seen(P[0])];
+      for(let k=0;k+3<P.length;k+=3){const [p,q,r,t]=[seen(P[k]),seen(P[k+1]),seen(P[k+2]),seen(P[k+3])];for(let j=1;j<=24;j++)d.push(bezAt(p,q,r,t,j/24));}
+      let L=0;for(let j=1;j<d.length;j++)L+=Math.hypot(d[j][0]-d[j-1][0],d[j][1]-d[j-1][1]);
+      const a=d[0],z=d[d.length-1],chord=Math.hypot(z[0]-a[0],z[1]-a[1])||1;
+      if(!(b===i&&!rev)&&L>0.3*U&&d.every(p=>Math.abs((p[0]-a[0])*(z[1]-a[1])-(p[1]-a[1])*(z[0]-a[0]))/chord<0.025*U))return 'straight';
+      const n=Math.max(2,Math.round(L/h)),e=evenly(d,n)[0];
+      // a sharp curl: much turning within 0.075 U, anywhere on the side
+      const turn=[0];for(let j=1;j<n;j++)turn.push(angle(e[j-1],e[j],e[j+1]));
+      for(let from=1;from<n-5;from++)if(Math.abs(turn[from]+turn[from+1]+turn[from+2]+turn[from+3]+turn[from+4])>1.6)return 'hook';
+      // a nick: within 0.14 U of a corner the side turns one way and back again
+      for(const [a,b] of [[1,Math.min(n,12)],[Math.max(1,n-11),n]]){
+        let one=0,other=0;for(let j=a;j<b;j++)if(turn[j]>0)one+=turn[j];else other-=turn[j];
+        if(one>0.4&&other>0.4)return 'nick';
+      }
+      starts.push(loop.length);loop.push(...e.slice(0,-1));
+    }
+    const n=loop.length,at=i=>loop[(i+n)%n];
+    for(const c of starts){const o=at(c),a=at(c-5),z=at(c+5),u=[a[0]-o[0],a[1]-o[1]],v=[z[0]-o[0],z[1]-o[1]];
+      if((u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)||1)>0.77)return 'spur';}   // (under 40 degrees)
+    // two places on the outline close to each other but far apart along it
+    const near=0.075*U;
+    for(let i=0;i<n;i++)for(let j=i+5;j<n;j++){
+      const dx=loop[i][0]-loop[j][0],dy=loop[i][1]-loop[j][1];
+      if(dx>near||dx<-near||dy>near||dy<-near)continue;
+      const d=Math.sqrt(dx*dx+dy*dy),along=Math.min(j-i,n-j+i)*h;
+      if(d<near&&along>2.6*d&&along>0.07*U)return 'thin';
+    }
+  }
+  return '';
+}
 function surpriseTile(rnd,count){
   count=count===2?2:1;
-  const pick=a=>a[rnd()*a.length|0],eyes=rnd()<0.75,kinds=SURPRISE_KINDS.filter(s=>surpriseCan(s,count));
+  const pick=a=>a[rnd()*a.length|0],last=surpriseLast||{};
+  const kinds=SURPRISE_KINDS.filter(s=>surpriseCan(s,count)&&s!==last.sym),chars=SURPRISE_CHARS.filter(n=>n!==last.name);
   const change=n=>{const was=copy(S);if(!mutate(n,rnd))load(was);cache=null;};
   let out=null,tries=0;
   while(!out&&tries<SURPRISE_TRIES){
     tries++;
-    const sym=pick(kinds),name=pick(SURPRISE_CHARS);
+    // after two turned-down tiles: no random changes (each try costs some 25 ms) and a gentle character
+    const late=tries>2,sym=pick(kinds),name=late?pick(['Ribbon','Cushion'].filter(n=>n!==last.name)):pick(chars);
     surpriseStart(sym,count,90,1,14);
     setSlider('angle',isFree(sym)?pick([75,90,90]):GRID.angle);cache=null;
     const plain=Array.from({length:S.count},(_,s)=>uprightLoops(s));
-    change(4);change(4);
-    const kid=characterOf(name,0.55+0.35*rnd(),1+(rnd()*999|0));
+    if(!late){change(3);change(3);}
+    const kid=characterOf(name,SURPRISE_STRENGTH[name]+0.2*rnd()-(late?0.05:0),1+(rnd()*999|0),true);
     if(!kid)continue;
     load(kid.tile);cache=null;
-    if(surpriseFar(plain)<SURPRISE_FAR)continue;
-    if(eyes&&!surpriseEyes(rnd)&&tries<SURPRISE_TRIES)continue;
-    out={sym,name,tries,eyes:!!S.art.length,from:kid.from,to:kid.to};
+    if(!S.curve||surpriseFault(S.curve)||surpriseFar(plain)<SURPRISE_FAR||!surpriseEyes(rnd))continue;
+    out={sym,name,tries,eyes:true,from:kid.from,to:kid.to};
   }
   if(!out){
-    // nothing took a character: a tile made of random changes alone, from any kind
-    const sym=pick(GRIDS.flatMap(g=>Object.keys(g.groups)).filter(s=>surpriseCan(s,count)));
-    surpriseStart(sym,count,90,stretchy(sym)?pick([1,1,0.7,1.4]):1,pick([0,6,14]));
-    setSlider('angle',isFree(sym)?pick([60,75,90]):GRID.angle);cache=null;
-    for(let i=0;i<4;i++)change(5);
-    if(eyes)surpriseEyes(rnd);
-    out={sym,name:'',tries,eyes:!!S.art.length};
+    // (not met in thousands of seeds) a wave or a cushion on the plain tile
+    const sym=last.sym==='p1'?'p2':'p1',name=last.name==='Cushion'?'Ribbon':'Cushion';
+    surpriseStart(sym,count,90,1,14);
+    const kid=characterOf(name,0.5,1+(rnd()*999|0),true);if(kid){load(kid.tile);cache=null;}
+    out={sym,name,tries,eyes:surpriseEyes(rnd),from:kid&&kid.from,to:kid&&kid.to,fallback:true};
   }
+  surpriseLast={sym:out.sym,name:out.name};
   cache=null;useTheme($('theme').value=pick(SURPRISE_COLOURS));
   return out;
 }
+// the eyes off again, as one step
+function eyesOff(){
+  const before=copy(S);S.art=S.art.filter(r=>!hasEyes(r));remember(before);refresh();say('Eyes off. Undo puts them back.',true);
+}
+const hasEyes=r=>r.g.k==='stamp'&&r.g.kind==='eye';
 // ---------- one tile or two ----------
 const kept={},keptDoc={},keptSig={};
 // the design each mode had last, so switching back brings it back
@@ -17047,12 +17113,13 @@ $('mixGo').onclick=()=>{
   $('mixBase').value=hslHex(Math.random()*360,0.4+Math.random()*0.3,0.42+Math.random()*0.16);
   $('mixKind').value=pickOne([...$('mixKind').options].map(o=>o.value));applyMix();};
 {const was=$('theme').onchange;$('theme').onchange=()=>{was();inkPreviews();};}
-// The welcome note shows on a first visit only (no saved work yet). Doing anything else puts it away for good.
-function hideHello(){if($('hello').hidden)return;$('hello').hidden=true;try{localStorage.setItem('monotile-hello','seen');}catch(e){}}
+// The welcome note shows on a first visit only (no saved work yet). A press elsewhere or a shared link puts it away for now
+// (quiet): until something is changed, Escape pressed or one of its three quiet buttons used, a reload is a first visit again.
+function hideHello(quiet){if($('hello').hidden)return;$('hello').hidden=true;if(quiet!==true)try{localStorage.setItem('monotile-hello','seen');}catch(e){}}
 try{if(!localStorage.getItem('monotile-hello')&&!localStorage.getItem('monotile'))$('hello').hidden=false;}catch(e){}
 $('helloOk').onclick=hideHello;
 $('helloStarters').onclick=()=>{hideHello();if(document.body.dataset.aper)$('modes').querySelector('[data-mode="1"]').click();openNew();};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hello'))hideHello();},true);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hello'))hideHello(true);},true);
 addEventListener('keydown',e=>{if(e.key==='Escape')hideHello();});
 // Starter designs (STARTERS, 29a): {name, about, thumb} and either d, a repeating design stored compactly (s as a string of
 // 0s and 1s; each cell's map as an index, one or two characters of IDX, into a list of the different maps), or a, a
@@ -17459,10 +17526,10 @@ $('saveState').onclick=()=>{
   openDesigns();
 };
 // before something replaces the design on screen: keep it now, and after: say so, with Undo
-function galleryReplaced(msg){
+function galleryReplaced(msg,filed){
   const key=galleryKey(),id=galleryCur[key];
   const st=$('status'),txt=(st.textContent?st.textContent.replace(/\.?$/,'. '):(msg||'Done. '))+
-    (galleryState==='failed'?'Undo brings yours back.':'Your earlier design is kept in My designs.');
+    (galleryState==='failed'||!filed?'Undo brings yours back.':'Your earlier design is kept in My designs.');
   say(txt,true);
   const u=document.createElement('button');u.textContent='Undo';u.title='Put back the design you had (Ctrl+Z)';
   u.onclick=()=>{$('undo').click();say('');};st.append(' ',u);
@@ -17658,7 +17725,7 @@ $('share').onclick=()=>shareClick($('shareNote'));
 // Opening a page with a link in it opens the design (asking first if it would replace an edited tile).
 // The link is then taken out of the address, so reloading keeps your own work.
 async function openLink(){
-  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello();
+  const m=/^#[dx]=([A-Za-z0-9_-]+)$/.exec(location.hash);if(!m)return;hideHello(true);
   history.replaceState(null,'',location.href.split('#')[0]);
   await galleryBrought;const r=await openShared(m[1]);if(r!==true)say(r,true);
 }
@@ -17671,7 +17738,9 @@ async function openShared(text){
   if(o&&o.app==='monotile'&&typeof o.share==='string'){try{say(codeAdd(o),true);return true;}catch(e){return broken;}}
   const name=o&&o.meta&&typeof o.meta.name==='string'&&o.meta.name?` "${o.meta.name.slice(0,80)}"`:'';
   let opened=false;
-  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+'. Undo brings yours back')===true;};
+  // "yours" only if there is something of theirs to bring back (not a first visit's creature or plain squares)
+  const had=past.length>0||!!galleryCur[galleryKey()]||(typeof firstSt==='undefined'||!firstSt)&&!plainNow();
+  const go=()=>{opened=openFile(JSON.stringify(o),'the shared design'+name+(had?'. Undo brings yours back':''))===true;};
   // a tile design goes to its own mode first, so the design it replaces is the one Undo brings back
   const count=o&&o.mode==='tiles'&&o.design?o.design.count:0;
   if(count===1||count===2||count>2){
@@ -20422,6 +20491,9 @@ $('addBrush').onclick=()=>{galOpen(false);takeCode();};$('addPal').onclick=takeC
 // designs first, and Undo brings it back. #reset (hidden) is still what starts a plain tile in the editor on screen.
 function openNew(){
   tourAway();
+  // only what has an entry, or is about to get one, is "kept"
+  let kept=!!galleryCur[galleryKey()];try{kept=kept||galleryReady&&gallerySig()!==galleryBase[galleryKey()];}catch(e){}
+  $('newKept').textContent=kept?'What you have now is kept in My designs.':'Undo brings back what you have now.';
   $('newWin').showModal();$('newWin').querySelector('[data-new]').focus();newRecent();
 }
 $('newBtn').onclick=openNew;
@@ -20872,6 +20944,7 @@ function cmdAll(){
     add((pb.one?'Stamp: ':'Brush: ')+name,small,'paint draw magic pattern',()=>{curBrush=pb;cmdPaint('pattern');});
   for(const [k,name] of Object.entries(STAMP_NAMES))add('Stamp: '+name,'Stamp','sticker',()=>{$('stampKind').value=k;cmdPaint('stamp');},'',rep);
   for(const [k,name] of [['line','Line'],['rect','Rectangle'],['ellipse','Ellipse or circle'],['free','Freehand shape'],['tri','Triangle'],['ngon','Polygon (hexagon, pentagon...)'],['star','Star'],['round','Rounded rectangle'],['poly','Corners (click each corner)']])add('Shape: '+name,'Paint','draw',()=>cmdPaint(k),'',rep);
+  if(S.art.some(hasEyes))add('No eyes','Look','eyes take off remove creature face',eyesOff,'Take the eyes off (Undo puts them back)',rep);
   const th=$(never?'atheme':'theme');
   for(const o of th.options)add('Tile colours: '+o.textContent,'Colours','theme palette scheme',()=>{th.value=o.value;th.dispatchEvent(new Event('change'));});
   for(const b of [...$('starters').children,...$('moreStarters').children])add('Starter design: '+b.textContent,'New','start example ready',()=>b.click(),b.title);
@@ -21793,7 +21866,8 @@ function tourBack(k){
 function tourStart(again){
   if(tour)return;
   hideHello();if(asking)answer(false);
-  firstDrop();   // (44: the tour's words fit the plain squares, not the first screen's creature)
+  // (44: the tour's words fit the plain squares, not the first screen's creature or a surprise; Undo brings a surprise back)
+  if(!firstDrop()&&surpriseSig&&!aperOn()&&gallerySig()===surpriseSig)plainStep();
   if(showSt)showStop();   // (43: its view is put back before the tour keeps the design and view)
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   stopReplay();textDone(true);curveSettle();barePage(false);popsClose();say('');$('breed').hidden=true;
@@ -22994,12 +23068,13 @@ addEventListener('keydown',e=>{
 // then it is like any other. var: autosave is asked while the page starts.
 var firstSt=null;   // {sig: the creature as it was made, grow: the running animation}
 var firstPlain=null;   // what a first visit would have shown without the creature
-const FIRST_SEED=3,GROW_MS=900,POP_MS=260;
+const FIRST_SEED=681,GROW_MS=900,POP_MS=260;
 const stillPlease=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // is the creature still untouched? Then nothing is stored.
 function firstHolds(){
   if(!firstSt)return false;
-  if(firstSt.grow||gallerySig()===firstSt.sig)return true;
+  // (colours chosen by hand are a change too: they are kept, with the creature)
+  if(firstSt.grow||gallerySig()===firstSt.sig&&MONO.join()===firstSt.cols)return true;
   firstSt=null;return false;
 }
 // show what is on screen without any of it counting as a change
@@ -23048,7 +23123,7 @@ function firstStart(){
   const got=surpriseTile(seeded(FIRST_SEED),1);
   pristine=copy(S);   // (nothing of anyone's to lose yet)
   firstShow();
-  firstSt={sig:gallerySig(),grow:null};galleryBase[galleryKey()]=firstSt.sig;
+  firstSt={sig:gallerySig(),cols:MONO.join(),grow:null};galleryBase[galleryKey()]=firstSt.sig;
   if(got.to&&!stillPlease()&&!document.hidden)firstGrow(got.to);
 }
 // any press or key ends the growing at once, before it does anything else
@@ -23061,12 +23136,16 @@ $('helloSurprise').onclick=()=>{
 };
 $('helloOk').onclick=()=>{
   // after surprises: the plain squares as one more Undo step
-  if(!firstDrop()&&firstPlain&&(edited()||S.art.length)){
-    const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};newDesign();firstSquares();remember(before);refresh();
-  }
+  if(!firstDrop()&&firstPlain&&(edited()||S.art.length))plainStep();
   hideHello();
 };
 firstStart();
+// the plain squares as one more Undo step (the note's Plain tile; the tour after surprises, 41)
+function plainStep(){
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};newDesign();
+  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,+$('smooth').defaultValue);galleryBase[galleryKey()]=gallerySig();}
+  remember(before);refresh();
+}
 </script>
 </body>
 </html>

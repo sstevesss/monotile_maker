@@ -3828,7 +3828,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     gone = not page.is_visible("#hello")
     page.reload()
     page.wait_for_timeout(400)
-    check("the welcome note shows on a first visit, goes away when you do something else, and stays away", hello and gone and not page.is_visible("#hello"), [hello, gone])
+    back = page.is_visible("#hello")   # (nothing was changed, so this is still a first visit)
+    page.keyboard.press("Escape")
+    page.reload()
+    page.wait_for_timeout(400)
+    check("the welcome note shows on a first visit, goes away when you do something else, is back after a reload if nothing was changed, and Escape puts it away for good",
+          hello and gone and back and not page.is_visible("#hello"), [hello, gone, back])
     page.evaluate("sessionStorage.removeItem('firstVisit')")
     mixes = page.evaluate("""()=>['opposite','neighbours','three','earthy','soft'].map(k=>{$('mixBase').value='#3a6ea5';$('mixKind').value=k;applyMix();
         return [$('theme').value,MONO.length,new Set(MONO).size,MONO.every(c=>/^#[0-9a-f]{6}$/.test(c))];})""")
@@ -17472,12 +17477,12 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
 
     fs = fs_open()
     fs_settle(fs)
-    same_again = fs.evaluate("()=>{const a=[],t=s=>{surpriseTile(seeded(s),1);return JSON.stringify([S.sym,S.s,S.h,artSave(S.art),$('theme').value]);};for(const s of [3,17,29]){const x=t(s);t(s+1);a.push(x===t(s));}return a;}")
+    same_again = fs.evaluate("()=>{const a=[],t=s=>{surpriseLast=null;surpriseTile(seeded(s),1);return JSON.stringify([S.sym,S.s,S.h,artSave(S.art),$('theme').value]);};for(const s of [3,17,29]){const x=t(s);t(s+1);a.push(x===t(s));}return a;}")
     check("first screen: a seed gives the same surprise every time", same_again == [True] * 3, same_again)
-    for count, n, least in ((1, 60, 35), (2, 30, 17)):
+    for count, n in ((1, 60), (2, 30)):
         r = fs.evaluate(FS_MANY, [1, n, count])
-        check(f"surprise: {n} seeds, {count} tile(s): no gaps or overlaps, eyes on each tile and inside it, bright colours, never a strip or locked kind",
-              not r["bad"] and r["eyed"] >= least and r["eyed"] < n and r["fallback"] <= 2 and len(r["kinds"]) >= 6, r)
+        check(f"surprise: {n} seeds, {count} tile(s): no gaps or overlaps, eyes on every tile and inside it, bright colours, never a strip or locked kind",
+              not r["bad"] and r["eyed"] == n and r["fallback"] == 0 and len(r["kinds"]) >= 6, r)
     fs.context.close()
 
     fs = fs_open()
@@ -17510,7 +17515,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("first screen: on a later visit there is no note and the design is the stored one", not fs.is_visible("#hello") and fs.evaluate("!firstSt") and fs.evaluate("S.art.length") == 2)
     fs.context.close()
 
-    FS_TILE = "JSON.stringify([S.sym,S.count,S.s,S.h,artSave(S.art),val('smooth'),val('angle')])"  # (Undo leaves the colours, as before)
+    FS_TILE = FS_STATE  # (Undo gives the colours back too)
     fs = fs_open()
     fs_settle(fs)
     first = fs.evaluate(FS_TILE)
@@ -17593,6 +17598,14 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     grown = fs.evaluate("[!firstSt||!firstSt.grow,S.art.length]")
     check("first screen: a key ends the growing at once", was and grown == [True, 2], [was, grown])
     fs.context.close()
+    fs = fs_open()
+    fs_settle(fs)
+    fs.evaluate("useTheme($('theme').value='Ocean');$('theme').onchange()")
+    fs.wait_for_timeout(2600)
+    fs.reload()
+    fs.wait_for_timeout(500)
+    check("first screen: colours chosen by hand are a change: kept with the creature over a reload", fs.evaluate("[$('theme').value,S.art.length,$('hello').hidden]") == ["Ocean", 2, True], fs.evaluate("[$('theme').value,S.art.length,$('hello').hidden]"))
+    fs.context.close()
 
     # where the note lies: never over the middle tile; on the phone not over the size sliders either
     FS_PLACE = """()=>{const M=screen(),c=cv.getBoundingClientRect(),h=$('hello').getBoundingClientRect(),p=shapes()[0].flatMap(l=>l.pts).map(q=>P(M,...q));
@@ -17608,6 +17621,99 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         fs.context.close()
     check("first screen: at four sizes the note is on the screen, clear of the middle tile and the size sliders, its big button at least 48 high, every button with a tooltip",
           all(v[0] is False and v[1] is False and v[2] >= 48 and v[3] and v[4] for v in places.values()), places)
+    # (the fix pass: hooks, eyes under a push, Undo and colours, honest words, the note, the tour)
+    # measured on the drawn curves, apart from the page's own gate: a needle at a corner, a sharp curl, a side left straight
+    FS_HOOKS = r"""()=>{const B=basis(val('rot')),U=tileSize(),cur=S.curve,bad=[];if(!cur)return ['no curve'];const see=p=>[B.a*p[0]+B.c*p[1],B.b*p[0]+B.d*p[1]];
+      for(const list of cur.lp)for(const i of list){const P=cur.P[i],[,b,,rev]=cur.sd[i],d=[see(P[0])];
+        for(let k=0;k+3<P.length;k+=3){const q=[0,1,2,3].map(j=>see(P[k+j]));for(let j=1;j<=30;j++)d.push(bezAt(...q,j/30));}
+        const [e,L]=evenly(d,Math.max(8,Math.round(d.reduce((t,p,j)=>j?t+Math.hypot(p[0]-d[j-1][0],p[1]-d[j-1][1]):0,0)/(U/80)))),a=e[0],z=e[e.length-1],c=Math.hypot(z[0]-a[0],z[1]-a[1])||1;
+        if(!(b===i&&!rev)&&L>0.3*U&&e.every(p=>Math.abs((p[0]-a[0])*(z[1]-a[1])-(p[1]-a[1])*(z[0]-a[0]))/c<0.02*U))bad.push('straight');
+        for(let j=1;j+6<e.length;j++){let sum=0;for(let k=j;k<j+5;k++){const u=Math.atan2(e[k][1]-e[k-1][1],e[k][0]-e[k-1][0]),v=Math.atan2(e[k+1][1]-e[k][1],e[k+1][0]-e[k][0]);let t=v-u;t=Math.atan2(Math.sin(t),Math.cos(t));sum+=t;}
+          if(Math.abs(sum)>1.75){bad.push('curl');break;}}}
+      return bad;}"""
+    fs = fs_open()
+    fs_settle(fs)
+    bad_first = fs.evaluate(FS_HOOKS)
+    many = fs.evaluate("""f=>{const out=[],ms=[],kinds=[],names=[];surpriseTile(seeded(99),1);surpriseLast=null;
+      for(let i=1;i<=60;i++){const t=performance.now(),r=surpriseTile(seeded(i),1);ms.push(performance.now()-t);kinds.push(r.sym);names.push(r.name);const b=eval(f)();if(b.length)out.push([i,r.sym,r.name,b[0]]);}
+      ms.sort((a,b)=>a-b);return {out,ms:[Math.round(ms[30]),Math.round(ms[59])],p4g:kinds.includes('p4g'),twice:kinds.filter((k,i)=>i&&k===kinds[i-1]).length+names.filter((k,i)=>i&&k===names[i-1]).length,
+        busy:kinds.filter(k=>['p3','tp1','tp2','fp3'].includes(k)).length};}""", FS_HOOKS)
+    check("surprise: the first creature and 60 seeds have no needle at a corner, no sharp curl and no side left straight", not bad_first and not many["out"], [bad_first, many["out"][:8]])
+    check("surprise: never p4g, never the same kind or character twice running, the small busy kinds under a third", not many["p4g"] and many["twice"] == 0 and many["busy"] < 20, many)
+    check("surprise: the middle one of 60 takes under 60 ms and the slowest under 250 ms on this computer (other checks running beside it)", many["ms"][0] < 60 and many["ms"][1] < 250, many["ms"])
+
+    # a push moves an eye and leaves its size
+    eyes = fs.evaluate("""()=>{for(let k=4;k<60;k++){surpriseTile(seeded(k),1);if(S.art.length)break;}refresh();const size=()=>S.art.map(r=>Math.hypot(r.g.F[0],r.g.F[1])),o=()=>S.art.map(r=>r.g.o.join()),a=size(),at=o(),M={...basis(val('rot')),s:1},e=S.art[0].g.o;
+      const st=copy(S),f=push([e[0]+S.N*0.08,e[1]],[e[0]+S.N*0.2,e[1]+S.N*0.03],st,S.N*0.3,M);S.art=artPushed(st.art,f);return [a,size(),o().join()!==at.join()];}""")
+    check("surprise: a push beside an eye moves it and keeps its size", eyes[2] and all(abs(a - b) < 0.002 for a, b in zip(eyes[0], eyes[1])), eyes)
+
+    # Undo and Redo carry the tile colours, a mix of one's own too
+    colours = fs.evaluate("""()=>{const look=()=>[$('theme').value,MONO.join()];keepMix(['#102030','#405060','#708090','#a0b0c0']);useTheme($('theme').value=MY_MIX);const mine=look();
+      $('surprise').onclick({quiet:true});const made=look();undo();const back=look();redo();const again=look();return {mine,made,back,again};}""")
+    check("surprise: Undo gives back the colours as they were (a mix of one's own too), Redo the surprise's",
+          colours["back"] == colours["mine"] != colours["made"] and colours["again"] == colours["made"], colours)
+
+    # an untouched surprise is not "kept", and nothing says it is
+    fs.evaluate("$('surprise').onclick({quiet:true});openNew()")
+    line = fs.evaluate("$('newWin').querySelector('p.hint').textContent")
+    fs.locator("#starters button").first.click()
+    fs.wait_for_timeout(2600)
+    said = fs.evaluate("$('status').textContent")
+    check("surprise: over an untouched surprise neither New nor the note says it is kept in My designs; Undo is offered",
+          "kept" not in line and "Undo" in line and "kept" not in said and "Undo" in said, [line, said])
+
+    # No eyes: beside Another, one step, and Find anything knows the word
+    fs.evaluate("$('surprise').click()")
+    found = fs.evaluate("()=>cmdAll().filter(c=>/eyes/i.test(c.name+' '+c.words)).map(c=>c.name)")
+    had = fs.evaluate("[S.art.length,past.length]")
+    fs.click("#noEyes")
+    gone = fs.evaluate("[S.art.length,past.length]")
+    found_after = fs.evaluate("()=>cmdAll().some(c=>c.name==='No eyes')")
+    fs.evaluate("undo()")
+    check("surprise: No eyes beside Another takes them off as one Undo step; Find anything lists it only while there are eyes",
+          had[0] == 2 and gone == [0, had[1] + 1] and "No eyes" in found and not found_after and fs.evaluate("S.art.length") == 2, [had, gone, found, found_after])
+
+    # two tiles: the letters keep off the eyes
+    letters = fs.evaluate("""()=>{$('modes').querySelector('[data-mode="2"]').click();surpriseLast=null;const hits=[];
+      for(let i=1;i<=6;i++){surpriseTile(seeded(i),2);refresh();const real=ctx.fillText,at=[];ctx.fillText=function(t,x,y){if(t==='A'||t==='B')at.push([t,x,y]);return real.apply(this,arguments);};
+        redraw();draw();ctx.fillText=real;const M=screen();if(at.length<2)hits.push([i,'no letters',at.length]);
+        for(const [t,x,y] of at)for(const r of S.art.filter(r=>r.s===(t==='A'?0:1))){const Bi=invA(Bm()),F=r.g.F,d=linOf(r.T,[Bi[0]*F[0]+Bi[2]*F[1],Bi[1]*F[0]+Bi[3]*F[1]]),c=P(M,...ap(r.T,...r.g.o));
+          const e=Math.hypot(M.a*d[0]+M.c*d[1],M.b*d[0]+M.d*d[1]);if(Math.hypot(x-c[0],y-c[1])<e+8)hits.push([i,t,Math.round(Math.hypot(x-c[0],y-c[1])-e)]);}}
+      return hits;}""")
+    check("surprise: with two tiles the letters A and B never sit on an eye", not letters, letters[:6])
+    fs.context.close()
+
+    # the note: its words, early for Tab, and seen only once something was done with it
+    fs = fs_open()
+    fs_settle(fs)
+    note = fs.evaluate("""()=>{const f=[...document.querySelectorAll('button,input,select,a[href],textarea,[tabindex]')].filter(e=>!e.disabled&&e.tabIndex>=0&&e.getClientRects().length);
+      return [$('helloText').textContent,f.indexOf($('helloSurprise')),f.length];}""")
+    fs.mouse.click(1000, 120)
+    away = [fs.is_visible("#hello"), fs.evaluate(FS_STORED), fs.evaluate("localStorage.getItem('monotile-hello')")]
+    fs.reload()
+    fs.wait_for_timeout(600)
+    check("first screen: the note's words; its big button is among the first Tab reaches; put away by a press elsewhere, it is back after a reload",
+          note[0] == "Welcome! Every tile here is the same tile. Drag an edge and they all change." and 0 <= note[1] < 3 and away == [False, [None, None], None] and fs.is_visible("#hello"),
+          [note, away, fs.is_visible("#hello")])
+    fs_settle(fs)
+    fs.click("#helloSurprise")
+    fs.click("#helloSurprise")
+    made = fs.evaluate(FS_STATE)
+    fs.click("#helloTour")
+    fs.wait_for_timeout(500)
+    toured = [fs.evaluate("!!tour&&!tour.own"), fs.evaluate("S.sym==='p1'&&!edited()&&!S.art.length")]
+    fs.evaluate("tourEnd()")
+    fs.wait_for_timeout(300)
+    fs.evaluate("undo()")
+    fs.wait_for_timeout(200)
+    check("first screen: Show me round after surprises starts from the plain squares, and Undo brings the surprise back", toured == [True, True] and fs.evaluate(FS_STATE) == made, toured)
+    link = fs.evaluate("shareLink().then(r=>r.url)")
+    fs.context.close()
+    fs = fs_open(url=link)
+    fs.wait_for_timeout(900)
+    said = fs.evaluate("$('status').textContent")
+    check("first screen: a shared link on a first visit does not offer to bring yours back", "Opened the shared design" in said and "yours back" not in said, said)
+    fs.context.close()
     check("first screen: no errors on the pages", not fs_errors, fs_errors[:5])
 
     # ----- explainers (phase 20): the "?" card: which card, its ways in, its moving picture, and that nothing of the design is touched

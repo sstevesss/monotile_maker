@@ -5,12 +5,13 @@
 // then it is like any other. var: autosave is asked while the page starts.
 var firstSt=null;   // {sig: the creature as it was made, grow: the running animation}
 var firstPlain=null;   // what a first visit would have shown without the creature
-const FIRST_SEED=3,GROW_MS=900,POP_MS=260;
+const FIRST_SEED=681,GROW_MS=900,POP_MS=260;
 const stillPlease=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // is the creature still untouched? Then nothing is stored.
 function firstHolds(){
   if(!firstSt)return false;
-  if(firstSt.grow||gallerySig()===firstSt.sig)return true;
+  // (colours chosen by hand are a change too: they are kept, with the creature)
+  if(firstSt.grow||gallerySig()===firstSt.sig&&MONO.join()===firstSt.cols)return true;
   firstSt=null;return false;
 }
 // show what is on screen without any of it counting as a change
@@ -59,7 +60,7 @@ function firstStart(){
   const got=surpriseTile(seeded(FIRST_SEED),1);
   pristine=copy(S);   // (nothing of anyone's to lose yet)
   firstShow();
-  firstSt={sig:gallerySig(),grow:null};galleryBase[galleryKey()]=firstSt.sig;
+  firstSt={sig:gallerySig(),cols:MONO.join(),grow:null};galleryBase[galleryKey()]=firstSt.sig;
   if(got.to&&!stillPlease()&&!document.hidden)firstGrow(got.to);
 }
 // any press or key ends the growing at once, before it does anything else
@@ -72,9 +73,13 @@ $('helloSurprise').onclick=()=>{
 };
 $('helloOk').onclick=()=>{
   // after surprises: the plain squares as one more Undo step
-  if(!firstDrop()&&firstPlain&&(edited()||S.art.length)){
-    const before=copy(S);before.view={...viewNow(),smooth:val('smooth')};newDesign();firstSquares();remember(before);refresh();
-  }
+  if(!firstDrop()&&firstPlain&&(edited()||S.art.length))plainStep();
   hideHello();
 };
 firstStart();
+// the plain squares as one more Undo step (the note's Plain tile; the tour after surprises, 41)
+function plainStep(){
+  const before=copy(S);before.view={...viewNow(),smooth:val('smooth'),theme:themeNow()};newDesign();
+  if(firstPlain)firstSquares();else{surpriseStart('p1',S.count,90,1,+$('smooth').defaultValue);galleryBase[galleryKey()]=gallerySig();}
+  remember(before);refresh();
+}

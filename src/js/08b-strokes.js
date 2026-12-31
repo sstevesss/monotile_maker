@@ -1355,7 +1355,7 @@ function artScaled(art,r){
 // once moves the stroke in every copy: records keep their T. Lines and fill outlines get extra points where the movement
 // bends them (so a straight line can curve with the tile; not finer than a cell, inside which the movement is even). Like
 // the paint on a rubber sheet, widths follow how much the tile is squeezed or stretched there (in both directions at
-// once, so lines stay round); shapes take the stretch over their own size, and stamps only grow or shrink.
+// once, so lines stay round); shapes take the stretch over their own size; stamps move and keep their size.
 const BEND=0.04; // grid units a moved line may stray from the true bent path before a point is added
 // The local stretch at (x,y), with q = fwd(x,y): [a,b,c,d] in grid units (columns: where a small step along x and along
 // y goes), measured on both sides of the point; the gentler is kept, so a point right at a tile edge (where one tile's
@@ -1481,7 +1481,8 @@ function moveParts(g,fwd,smooth){
     if(g.gr){const a=fwd(g.gr[0],g.gr[1]),b=fwd(g.gr[2],g.gr[3]);o.gr=[r3(a[0]),r3(a[1]),r3(b[0]),r3(b[1])];}
   }else{
     const c=fwd(g.o[0],g.o[1]);o.o=[r3(c[0]),r3(c[1])];
-    if(g.k==='stamp'||g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
+    // (a stamp moves with the tile and keeps its size: an eye near a push would swell or shrink)
+    if(g.k==='stamp'){}else if(g.k==='photo'||g.k==='text'){const J=stretchAt(fwd,g.o[0],g.o[1],c,smooth),k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));o.F=g.F.map(v=>r3(v*k));}
     else{
       // the shape's own axes, measured across its whole size, so it stretches with the tile
       const B=Bm(),Bi=invA(B),F=[];

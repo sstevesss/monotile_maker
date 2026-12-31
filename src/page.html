@@ -36,6 +36,9 @@ body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
 </style>
 </head>
 <body>
+<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Every tile here is the same tile. Drag an edge and they all change.</p>
+  <button id="helloSurprise" title="Make another creature like this: a new shape and new colours. Press it as often as you like"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
+  <div class="row"><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button><button id="helloStarters" title="Ready-made designs to start from">Ready-made designs</button><button id="helloOk" title="Close this note and start from plain squares">Plain tile</button></div></div>
 <style>
 /* the artwork fills the window; everything else floats over it */
 #main{position:fixed;inset:0}
@@ -1071,9 +1074,6 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 
 <div id="status" role="status"></div>
 <button id="showAll" hidden title="Bring the buttons and panels back">Show buttons</button>
-<div id="hello" role="dialog" aria-labelledby="helloText" hidden><p id="helloText"><b>Welcome!</b> Every tile here is the same tile. Change one and they all change.</p>
-  <button id="helloSurprise" title="Make another creature like this: a new shape and new colours. Press it as often as you like"><svg class="ic"><use href="#i-surprise"/></svg>Surprise me</button>
-  <div class="row"><button id="helloTour" title="Four things to try, about a minute. Skip it at any moment">Show me round</button><button id="helloStarters" title="Ready-made designs to start from">Ready-made designs</button><button id="helloOk" title="Close this note and start from plain squares">Plain tile</button></div></div>
 <div id="tourDim" hidden></div>
 <div id="tourDot" hidden></div>
 <div id="tourCard" role="dialog" aria-label="A look round" aria-describedby="tourText" tabindex="-1" hidden>
@@ -1187,7 +1187,7 @@ body.texting #fxBtn,body.texting #pbFx,body.texting .edge,body.texting #edgeTip{
 <dialog id="newWin" class="sheet" aria-labelledby="newTitle">
   <header><h2 id="newTitle">New</h2><button id="newClose" class="b" aria-label="Close" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div class="sheetBody">
-    <p class="hint">What you have now is kept in My designs.</p>
+    <p class="hint" id="newKept">What you have now is kept in My designs.</p>
     <h3>Start plain</h3>
     <div class="newRow"><button data-new="1" title="A plain tile that repeats">One tile</button><button data-new="2" title="Two plain tiles that fit together">Two tiles</button><button data-new="aper" title="A plain tile whose pattern never repeats">Never repeating</button></div>
     <h3>Start from a design</h3>

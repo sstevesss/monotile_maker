@@ -8,6 +8,7 @@ const CHARACTERS={
   Pebble:'Worn smooth, like a stone from a river',Cushion:'Every edge puffs out or curves in',Ribbon:'One long flowing wave',
   Cookie:'Round bites, and the knobs that fill them',Stretch:'Pulled out long and thin',Octopus:'Long arms with round ends',
   Zigzag:'Even teeth all the way round',Hedgehog:'Sharp spikes, far apart'};
+const SOFT_SIDE=350;   // how many times a side of 96 pieces is evened out under a surprise's character
 function seeded(n){let s=Math.imul(n|0,2654435761)^0x5bd1e995;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 // the side of a square with the tile's area, where a cell edge is one unit long
 function tileSize(){const b=basis(0);return Math.sqrt(G.K/S.count*GRID.cellArea*Math.abs(b.a*b.d-b.b*b.c));}
@@ -20,11 +21,13 @@ function evenly(d,n){
 }
 // One side (or its first half) as runs of points, each run a smooth curve or (2 points) a straight line; sharp where runs meet.
 // d: the side now, U: the tile's size, k: strength 0-1, close: follow the side as it is, unsmoothed, R: random numbers, the same ones whatever the strength
-function characterRuns(name,d,U,k,R,half,close){
+// soft (Surprise me, 18b): every character is laid on a well smoothed side, so random changes leave no hooks under it
+function characterRuns(name,d,U,k,R,half,close,well){
   const n=96,[raw,L]=evenly(d,n),ends=t=>Math.min(1,t/0.06,(1-t)/0.06);
-  const base=smoothRun(raw,name==='Pebble'?Math.round(400*k):name==='Cushion'||name==='Ribbon'?Math.round(60*k):close?0:6),soft=smoothRun(base,60);
+  const base=smoothRun(raw,well?Math.max(SOFT_SIDE,name==='Pebble'?Math.round(400*k):0):name==='Pebble'?Math.round(400*k):name==='Cushion'||name==='Ribbon'?Math.round(60*k):close?0:6),soft=smoothRun(base,60);
   // the place x along the side (0-1) and h out from it
   const at=(x,h)=>{
+    if(well){const e=Math.max(0,Math.min(1,(half?x:Math.min(x,1-x))/0.22));h*=e*e*(3-2*e);}   // (the side leaves its corners as it was: two decorated sides there made needles)
     const f=Math.min(n-1e-9,Math.max(0,x*n)),i=Math.floor(f),p=lerp(base[i],base[i+1],f-i),a=soft[Math.max(0,i-2)],b=soft[Math.min(n,i+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
     return [p[0]+(b[1]-a[1])/l*h,p[1]-(b[0]-a[0])/l*h];
   };
@@ -60,7 +63,7 @@ function characterRuns(name,d,U,k,R,half,close){
   // Octopus: each arm goes out, round its end and back, bending a little
   const w=many(0.55,half?1:3),out=[];let x=0;
   for(let i=0;i<w;i++){
-    const c=(i+0.5)/w+(R()-0.5)*0.2/w,s=(i%2?-1:1)*sg,h=k*(0.42+0.16*R())*Math.min(U,L*1.1),r=Math.min(0.085*U,0.22*L/w),bend=(R()-0.5)*0.5*h;
+    const c=(i+0.5)/w+(R()-0.5)*0.2/w,s=(i%2?-1:1)*sg,h=k*(0.42+0.16*R())*Math.min(U,L*1.1),r=well?Math.min(0.11*U,0.26*L/w):Math.min(0.085*U,0.22*L/w),bend=(R()-0.5)*0.5*h;
     const line=y=>bend*y*y/(h*h||1),pts=[];
     out.push(...run(x,Math.max(x+0.01,c-1.9*r/L)));
     for(let j=1;j<=10;j++){const y=(h-r)*j/10;pts.push([-r*(1+0.5*Math.pow(1-j/10,3)),y]);}
@@ -72,7 +75,7 @@ function characterRuns(name,d,U,k,R,half,close){
   out.push(...run(x,1));return [out];
 }
 // the whole tile in a character: a curve to try, or null
-function characterCurve(cur,name,k,seed,close){
+function characterCurve(cur,name,k,seed,close,well){
   const B=curveMetric(),flat=curveFlats(cur),U=tileSize(),P=[],sm=[],tol=close?0.06:Math.max(0.12,S.N/400);
   cur.sd.forEach(([s,b,g,rev],i)=>{
     if(P[i])return;
@@ -80,7 +83,7 @@ function characterCurve(cur,name,k,seed,close){
     if(b===i&&!rev){P[i]=bezLine(a,z);sm[i]=[false,false];return;}   // on a mirror
     const half=b===i;let use=d;
     if(half){const c=lerp(a,z,0.5);let m=1,best=Infinity;d.forEach((p,j)=>{const e=(p[0]-c[0])**2+(p[1]-c[1])**2;if(j&&e<best){best=e;m=j;}});use=d.slice(0,m).concat([c]);}
-    const runs=characterRuns(name,use.map(B.to),U,k,R,half,close),most=half?(CURVE_MAX-1)>>1:CURVE_MAX-1;
+    const runs=characterRuns(name,use.map(B.to),U,k,R,half,close,well),most=half?(CURVE_MAX-1)>>1:CURVE_MAX-1;
     const lines=runs.filter(r=>r.length<4).length,each=Math.max(1,Math.floor((most-lines)/Math.max(1,runs.length-lines)));
     let p=[use[0].slice()],f=[false];
     for(const r of runs){const c=bezFit(r,tol,each).map(B.from);p.push(...c.slice(1));for(let j=3;j<c.length;j+=3)f.push(j<c.length-1);}
@@ -169,7 +172,7 @@ function longness(){
 // The tile on screen taken into a character: {tile, k: the strength that worked, from and to: the curves, when the sides are
 // the same ones}, or null if it would not fit (or, for Stretch, if the tiles cannot come out longer here).
 // S is left as it was.
-function characterOf(name,strength,seed){
+function characterOf(name,strength,seed,well){
   const before=copy(S),sizes=tileSizes(),oldSh=shapes(),traced=S.curve&&S.curve.sig===cellSig()?S.curve:curveTrace(cellSig());let out=null;
   const take=(r,cur,k)=>{
     S.s=r.s.slice();S.h=r.h.slice();S.curve=null;
@@ -184,7 +187,7 @@ function characterOf(name,strength,seed){
   // several layouts are tried at each strength before settling for a gentler one, so arms and spikes find room
   const ways=name==='Octopus'||name==='Hedgehog'?8:name==='Cookie'||name==='Zigzag'?3:2;
   for(let k=strength,i=0;i<16&&!out;i++,k*=i>8?0.7:0.86)for(let w=0;w<ways&&!out;w++){
-    const cur=characterCurve(traced,name,k,seed*31+w,i>3);if(rigOf(cur).bad)continue;const r=cellsFor(cur);if(r)take(r,cur,k);}
+    const cur=characterCurve(traced,name,k,seed*31+w,!well&&i>3,well);if(rigOf(cur).bad)continue;const r=cellsFor(cur);if(r)take(r,cur,k);}
   return out;
 }
 

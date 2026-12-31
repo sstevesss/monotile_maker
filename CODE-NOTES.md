@@ -1443,21 +1443,31 @@ no finished state. `#showPill` is only a caption (`pointer-events:none`).
   card: p95 about 7 ms on Neon, 11 on Cats, 20 on Cogwheels (2026-12-30, one run).
 
 ## The first screen, and Surprise me (2026-12-31; plan `reviews/20g-first-screen-plan.md`; files `18b-surprise.js`, `44-first-screen.js`)
-- **`surpriseTile(rnd,count)`** (18b) is the one maker of a surprise, for the button (18) and the first screen. A kind from `SURPRISE_KINDS` (p6, fp6 and p31m
-  were tried: at the usual zoom their tiles are too small and busy), 75 or 90 degrees where the angle is free, smoothing 14, two `mutate(4,rnd)`, a character
-  (14b) from `SURPRISE_CHARS` (Pebble comes out nearly plain), colours from `SURPRISE_COLOURS` (never Greyscale or Paper). A try is turned down if the character
-  does not fit, the edge ends near the plain tile (`SURPRISE_FAR`) or, when eyes are wanted, a tile has no room; after `SURPRISE_TRIES` it falls back to random
-  changes alone. It changes state and sliders only: Undo, saving and redraw are the caller's. Every choice comes from `rnd` (`mutate` takes it too), so a seed
-  gives the same tile on every screen (nothing depends on zoom or size).
-- **Eyes** are ordinary `eye` stamps on Look's layer (`lookPut`, the part of `lookMark` without the Undo step), three surprises in four. `eyeSpot` searches the
-  upright outline for the biggest pair (at most 0.12 of the tile's width) that keeps a quarter of its size clear of the edge, near the middle and a little above.
-- **Undo** of a surprise puts Smooth back with Angle and Stretch (`before.view`, `fitSet`). Colours are not undone (as before).
-- **First screen** (44): runs last, when the welcome note is showing (29b's condition; a design link has put the note away by then). `FIRST_SEED` picks the
-  creature. It is no Undo step; `firstHolds()` (asked by `autosave`) keeps it out of the autosave and, through `galleryBase`, out of My designs until
-  `gallerySig` changes. `pristine` is set to it, so opening something does not ask about it or claim to have kept it. `firstDrop` (Plain tile, `tourStart`)
-  puts the plain squares back. Closing the note stores `monotile-hello` as before, so a reload after closing but before any change gives plain squares.
-- **Growing**: sides slide from the straight chords to the curve by writing `cache` (as `chShow`), then the eyes pop in (`S.art` scaled). The first two frames
-  are not counted; a gap over 150 ms, a hidden page, any press, key or wheel ends it at once. Reduced motion: none.
-- **Note**: bottom middle on a computer; beside the size sliders on a phone; at the right on a phone on its side.
+- **`surpriseTile(rnd,count)`** (18b) is the one maker of a surprise, for the button (18) and the first screen. A kind from `SURPRISE_KINDS` (the small busy
+  kinds p3, tp1, tp2, fp3 are listed once, square ones three times; p6, fp6, p31m and p4g dropped), 75 or 90 degrees where the angle is free, smoothing 14, two
+  mild `mutate`, a character (14b: Ribbon, Cushion, Octopus) at `SURPRISE_STRENGTH`, colours from `SURPRISE_COLOURS`. Never the same kind or the same character
+  as the last one (`surpriseLast`; a check sets it to null to get a seed's own tile). After 5 turned-down tries the changes and character get gentler. It changes
+  state and sliders only: Undo, saving and redraw are the caller's. Every choice comes from `rnd`.
+- **Hooks at corners, the cause**: random changes leave the traced sides jagged and Cookie, Octopus and Zigzag laid their shapes on a barely smoothed side.
+  `characterOf(...,well)` smooths the side (`SOFT_SIDE`), eases every shape to nothing within 0.22 of a corner and never tries the unsmoothed layouts. The
+  Characters window passes no `well`, so it is as before. Zigzag and Cookie are not used by surprises (teeth and round bites still read as hooks and stubs).
+- **The quality gate** (`surpriseFault`, on the curves as seen on screen, distances in tile widths U): `spur` (corner under 40 degrees), `hook` (over 92 degrees
+  of turning within 0.075 U), `nick` (within 0.14 U of a corner the side turns one way and back), `thin` (two places under 0.075 U apart but far along the
+  outline), `straight` (a side that may move, left within 0.025 U of its chord).
+- **Eyes** on every surprise: ordinary `eye` stamps on Look's layer (`lookPut`); a tile with no room is turned down. **No eyes** (`eyesOff`, beside Another and in
+  Find anything while there are eyes) is one Undo step. A push, Grow, Carve, smoothing or Curves move a stamp and leave its size (`moveParts`); photos and
+  text still scale, and so does a change of the whole tile's size (`artScaled`).
+- **Undo** of a surprise, Plain tile (the note), a starter or an opened file gives back Smooth, Angle, Stretch and the tile colours, a person's own mix included
+  (`before.view`, `fitSet`, `themeNow`/`themeBack`, 04). Colours chosen by hand are not undo steps.
+- **Honest words**: `galleryReplaced` says "kept in My designs" only if there is an entry; the New window's line likewise; a shared link offers to bring yours
+  back only if there is something of yours.
+- **Two tiles**: the letters A and B move down below any eye (07).
+- **First screen** (44): runs last, when the welcome note shows (29b). `FIRST_SEED` picks the creature (chosen by eye, corners clean; choose again if the maker
+  changes). No Undo step; `firstHolds()` keeps it out of the autosave and My designs until something changes. **Seen** only by a change, Escape or the note's
+  three quiet buttons: a press elsewhere or a shared link puts the note away without marking (`hideHello(true)`).
+- **Show me round** after surprises first does the note's Plain tile step (`plainStep`), so Undo brings the surprise back.
+- **Growing**: sides slide from the chords to the curve by writing `cache` (as `chShow`), then the eyes pop in. The first two frames are not counted; a gap over
+  150 ms, a hidden page, any press, key or wheel ends it at once. Reduced motion: none.
+- **Note**: bottom middle on a computer; beside the size sliders on a phone; at the right on a phone on its side. It sits first in the page, so Tab reaches it early.
 - **Checks**: part `first screen and surprise`. The other checks start past the first screen (`past_first`, tests/common.py); one that needs a first visit sets
   `sessionStorage.firstVisit` and reloads.

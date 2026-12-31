@@ -4,6 +4,9 @@
 // designs first, and Undo brings it back. #reset (hidden) is still what starts a plain tile in the editor on screen.
 function openNew(){
   tourAway();
+  // only what has an entry, or is about to get one, is "kept"
+  let kept=!!galleryCur[galleryKey()];try{kept=kept||galleryReady&&gallerySig()!==galleryBase[galleryKey()];}catch(e){}
+  $('newKept').textContent=kept?'What you have now is kept in My designs.':'Undo brings back what you have now.';
   $('newWin').showModal();$('newWin').querySelector('[data-new]').focus();newRecent();
 }
 $('newBtn').onclick=openNew;

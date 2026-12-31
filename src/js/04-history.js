@@ -38,7 +38,10 @@ function commit(fn){const before=copy(S);fn();cache=null;morphPaint(before);reme
 // A step that moved the view sliders (a change of kind moves the corner angle and stretch, Fit my shape turns the view as
 // well) keeps what they were in `view`, so Undo and Redo put them back with the tile. Ordinary steps have no `view`.
 const viewNow=()=>({angle:val('angle'),stretch:val('stretch')});
-const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,val(k)]));return c;};
+// (a step that changes the tile colours with the design keeps them in its view too: a person's own mix as well)
+const themeNow=()=>({name:$('theme').value,mix:THEMES[MY_MIX]});
+function themeBack(t){if(t.mix)keepMix(t.mix);useTheme($('theme').value=t.name);inkPreviews();}
+const viewWith=b=>{const c=copy(S);if(b.view)c.view=Object.fromEntries(Object.keys(b.view).map(k=>[k,k==='theme'?themeNow():val(k)]));return c;};
 function undo(){curveSettle();if(!drag&&cornersBack())return;if(drag||!past.length)return;stopReplay();{const b=past.pop();galleryStepOut(b,future);future.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(true);}
 function redo(){curveSettle();if(drag||!future.length)return;stopReplay();{const b=future.pop();galleryStepOut(b);past.push(viewWith(b));load(b);if(b.view)fitSet(b.view);}curGrad();refresh();syncSelBar();showRedo(future.length>0);}
 
