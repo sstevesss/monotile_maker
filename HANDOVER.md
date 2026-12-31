@@ -25,6 +25,8 @@ Local `main` = live `origin/main` (`724e0ba`, Solid view) + phase 20b step 1 (ar
 - Never `git reset --hard`, `git clean` or force-push to get in line. `research articles/` stays on this computer and is never committed.
 
 ## In hand (2026-12-31)
+- **Livelier first screen and better surprises: built on branch `first-screen`, not pushed; waits for the owner to try it.** Plan `reviews/20g-first-screen-plan.md`, CODE-NOTES "44-first-screen". Newcomer's look and one fix pass done; full checks on `9acaaa8`: 3,256 passed, 1,066 s.
+  Weak: surprises are alike (only Ribbon, Cushion and Octopus; Zigzag and Cookie left hooks); an eye still swells while a push is being dragged and snaps back on release (the drag preview bends the whole picture); about 3 in 60 keep a tiny nib. Not tried: a real phone, other browsers.
 - **Visitor fixes: pushed 2026-12-31 (owner: "push it live once the checks pass").** A change of repeat keeps the old tile in My designs (Fit my shape too), Get mine back lasts five edits, hidden outlines stay out of saved pictures, words in empty character boxes, "With flips". Plan `reviews/20f-visitor-fixes-plan.md`, CODE-NOTES "Fixes after the three visitors". Full checks: 3,226 passed on `ff2a22a`, 816 s; "while pushing, the painting bends with the tile" (tpgg) failed first in two full runs running and passed alone both times: look at it.
   The owner had not tried it. Weak: the eight characters still replace the shape in the same entry (Undo or Go back only); after a reload, going back to a kind gives a fresh tile (the work is in My designs); a very hard push on never-repeating sides pinches corners into an X (nothing crosses).
   Next, the owner's choice: livelier first screen, staircase edges (list in ROADMAP phase 20).
