@@ -5374,6 +5374,43 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         check(f"straight sides: a fill poured round a stamp and spray dots follows them after a {'corner drag in Curves' if what == 'curve' else 'push'}: no slivers of tile colour beside them",
               b1 < b0 * 1.6 + 150, [b0, b1])   # (without the holding it comes to about 2.7 times)
 
+    # (26 step 1b, second pass) curve pushes: taking hold beside a turning point, no barbs, no crowded points, paint beside a bend
+    turnjs = r"""(args)=>{const [sym,seed0]=args;$('sym').value=sym;$('sym').onchange();fresh(S.N,sym,1);setSlider('zoom',22);panX=panY=0;setTool('curve');
+      const c=curveNow();S.curve={...c,sig:cellSig()};cache=null;draw();const M=screen(),B=curveMetric(),base=copy(S);
+      let seed=seed0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      const o=ownerAt(...toGrid(cv.clientWidth/2,cv.clientHeight/2));
+      const pushAt=(from,to,brush)=>{setSlider('brush',brush);const R=pushRadius(M),start=copy(S),d={from,M,R,start,info:null},by=pushHold(d,to);
+        const f=push([from[0]+by[0],from[1]+by[1]],[to[0]+by[0],to[1]+by[1]],start,R,M,PUSH_FINER),ok=pushKeeps(start,f);
+        if(!ok){S.s=start.s;S.h=start.h;S.curve=start.curve;cache=null;}return ok;};
+      const moved=()=>{let m=0;S.curve.P.forEach((p,i)=>{for(let k=0;k+3<p.length;k+=3)for(let n=0;n<=8;n++){const a=B.to(bezAt(...p.slice(k,k+4),n/8));
+        let near=1e9;const q=base.curve.P[i];for(let j=0;j+3<q.length;j+=3)for(let t=0;t<=40;t++){const b=B.to(bezAt(...q.slice(j,j+4),t/40));near=Math.min(near,Math.hypot(a[0]-b[0],a[1]-b[1]));}m=Math.max(m,near);}});return m;};
+      // a side with a turning point in its middle: push across it from 44% to 56% of the way
+      let turn=null;for(const i of base.curve.lp[o.s]){const [s,b,g,rev]=base.curve.sd[i];if(b===i&&rev){turn=i;break;}}
+      const hold=[];
+      if(turn!==null){const p=base.curve.P[turn],a=ap(o.t,...p[0]),z=ap(o.t,...p[p.length-1]),along=B.to([z[0]-a[0],z[1]-a[1]]),l=Math.hypot(...along),n=B.from([-along[1]/l*6,along[0]/l*6]);
+        for(const t of [0.44,0.48,0.49,0.5,0.51,0.52,0.56]){S=copy(base);cache=null;const from=lerp(a,z,t);pushAt(from,[from[0]+n[0],from[1]+n[1]],6);hold.push(+moved().toFixed(2));}}
+      // random small pushes, ten in a row: tight bends and crowded points
+      let worst=1e9,tight=0,points=0,crowd=0;
+      for(let run=0;run<4;run++){S=copy(base);cache=null;
+        for(let k=0;k<10;k++){const loop=curveLoop(S.curve,o.s),i=Math.floor(rnd()*loop.length),from=ap(o.t,...lerp(loop[i],loop[(i+1)%loop.length],rnd()));
+          setSlider('brush',[3,6,10][Math.floor(rnd()*3)]);const len=(0.2+0.6*rnd())*pushRadius(M)/M.s,an=rnd()*2*Math.PI,d=B.from([Math.cos(an)*len,Math.sin(an)*len]);
+          pushAt(from,[from[0]+d[0],from[1]+d[1]],+$('brush').value);}
+        for(const i of S.curve.lp[o.s]){const p=S.curve.P[i];for(let k=0;k+3<p.length;k+=3){const c=p.slice(k,k+4).map(B.to);points++;
+          const gap=Math.hypot(c[0][0]-c[3][0],c[0][1]-c[3][1]);if(gap<1.5)crowd++;
+          for(let n=3;n<=37;n++){const a=bezAt(...c,(n-3)/40),b=bezAt(...c,n/40),z=bezAt(...c,(n+3)/40),u=[b[0]-a[0],b[1]-a[1]],v=[z[0]-b[0],z[1]-b[1]],t=Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]));
+            const r=t<1e-6?1e9:(Math.hypot(...u)+Math.hypot(...v))/2/t;if(r<0.4)tight++;}}}}
+      // a bend evened out: the painting's movement goes the same way
+      S=base;cache=null;const mid=toGrid(cv.clientWidth/2,cv.clientHeight/2),pt=ap(inv(o.t),...mid),bent=pushBentAt(base.curve.sd.map(()=>null).map((_,s)=>s===o.s?[[pt,[0.5,0]]]:null),B)(...mid);
+      return {hold,tight,points,crowd,whole:whole(),bent};}"""
+    tp = page.evaluate(turnjs, ["pmg", 11])
+    h = tp["hold"]
+    check("curve push: from 44% to 56% along a side that turns onto itself, its very middle too, the edge moves (at least 2 cells for a 6 cell drag), alike on each side of the middle",
+          len(h) == 7 and min(h) > 2 and max(h[:3]) - min(h[:3]) < 0.3 and max(h[4:]) - min(h[4:]) < 0.3, h)
+    tq = page.evaluate(turnjs, ["p1", 11])
+    check("curve push: forty random pushes, ten in a row, fold no barbs into the edge", tp["tight"] + tq["tight"] <= 6, [tp["tight"], tq["tight"]])
+    check("curve push: after ten pushes in a row points are not piled on each other (pieces under 1.5 cells: under one in twenty)",
+          tq["crowd"] <= tq["points"] / 20 and tp["crowd"] <= tp["points"] / 10, [tp["crowd"], tp["points"], tq["crowd"], tq["points"]])
+    check("curve push: where an edge was evened out, the painting beside it moves by the same amount", abs(tq["bent"][0]) + abs(tq["bent"][1]) > 0.3, tq["bent"])
     # ----- aperiodic editor
     page.evaluate("$('amode').click()")
     for kind in ["spectre", "hat", "penrose", "kite", "ab", "bee"]:

@@ -64,6 +64,7 @@ function push(from,to,start,R,M,finer=1){
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
+  f.brush=R/M.s;  // the brush's radius in cells (11f: how tightly a pushed edge may bend)
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   // the cells handed out by the movement itself, into S. With finer steps the exact outline hands them out instead (11f),
   // so the caller asks for these only when that cannot be done

@@ -1724,7 +1724,11 @@ function forwardOf(back,rounds=24){
 // where a push takes a point: f.steps are the short pushes it is made of, each undone exactly, first to last
 function pushCarry(f){
   const steps=f.steps.map(st=>forwardOf(st,20));
-  return (x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;};
+  return (x,y)=>{
+    let q=[x,y];for(const st of steps)q=st(q[0],q[1]);
+    if(f.bent&&(q[0]!==x||q[1]!==y)){const d=f.bent(q[0],q[1]);return [q[0]+d[0],q[1]+d[1]];}  // (11f: an edge the push had to even out)
+    return q;
+  };
 }
 function artPushed(art,f){
   if(!art||!art.length||!f||!f.steps)return art||NOART;

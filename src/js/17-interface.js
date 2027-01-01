@@ -208,7 +208,9 @@ function pushTo(g){
   const was=copy(S),R=drag.R||pushRadius(drag.M);
   // (26) a tile with a curve: its exact outline is pushed (11f), in finer steps that cannot fold it
   if(drag.finer===undefined)drag.finer=keepsCurve(drag.start)?PUSH_FINER:1;
-  let f=push(drag.from,g,drag.start,R,drag.M,drag.finer);
+  // (pressed near a turning point, it takes hold beside it: pushHold, 11f)
+  const by=drag.finer>1?pushHold(drag,g):[0,0];
+  let f=push([drag.from[0]+by[0],drag.from[1]+by[1]],[g[0]+by[0],g[1]+by[1]],drag.start,R,drag.M,drag.finer);
   // (02e) a strip's tile reached the window's edge: more air, and the same push worked out again from the press
   while(G.strip&&stripTouch()&&G.tall<STRIP.END){stripRaise();f=push(drag.from,g,drag.start,R,drag.M);}
   // then the cells follow that outline; where it would cross itself or a neighbour, the push stops at the last good place
@@ -240,7 +242,7 @@ function finish(){
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
-  const moved=d.info&&!cellsSame(S,d.start);
+  const moved=d.info&&(!cellsSame(S,d.start)||outlineMoved(d.start));
   // (strips: Undo goes back to the state at the press, before any air was added; a drag that changed nothing goes back to it at once)
   if(changed(d.start)){if(d.orig){stripShrink();remember(d.orig);}else remember(d.start);}
   else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);

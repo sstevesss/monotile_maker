@@ -648,9 +648,12 @@
 "hasStraight",
 "dragTo",
 "pushCurve",
-"pushKeeps"
+"pushKeeps",
+"pushHold",
+"pushBend",
+"pushThin"
 ],
-"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push keeps the curve, and the straight sides it does not reach, and stops where the tiles would overlap. Grow and Carve drop the curve, and say so.",
+"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push keeps the curve, and the straight sides it does not reach, and stops where the tiles would overlap. Pressed close to a turning point, such a push takes hold just beside it, so the side makes an S; a push bends the edge no tighter than about a sixth of the brush, and crowded points are joined. Grow and Carve drop the curve, and say so.",
 "group": 0,
 "id": "straight-sides",
 "kept": "remembered on this device (monotile-lines)",
@@ -678,7 +681,7 @@
 ]
 },
 "where": "computer: the bar at the top with Curves in hand; phone: Sculpt, then Curves",
-"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner, straighten both sides, cannot bend a side, dragging a side does nothing, guide hard to see, corner jumps or snaps too hard, corner stops while dragging, straight sides lost after a push, push keeps straight edges, sculpt beside a straight side, grow or carve drops the lines"
+"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner, straighten both sides, cannot bend a side, dragging a side does nothing, guide hard to see, corner jumps or snaps too hard, corner stops while dragging, straight sides lost after a push, push keeps straight edges, sculpt beside a straight side, grow or carve drops the lines, push in the middle of a side does nothing, turning point badge will not budge, S shaped push, barb hook or spike after a push, too many points crowded on top of each other"
 },
 {
 "back": [

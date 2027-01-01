@@ -132,6 +132,8 @@ function drawLit(c,M){
 }
 // ----- the words, on release
 const lineSeen=new Set();
+// the exact outline can move with no cell changing hands (26)
+const outlineMoved=start=>!!S.curve&&!!start.curve&&S.curve!==start.curve&&S.curve.P.some((p,i)=>{const q=start.curve.P[i];return !q||p.length!==q.length||p.some((v,j)=>Math.hypot(v[0]-q[j][0],v[1]-q[j][1])>1e-3);});
 const cellsSame=(a,b)=>a.s.length===b.s.length&&a.s.every((v,k)=>v===b.s[k]&&same(a.h[k],b.h[k]));
 const tileCells=(t,s)=>t.s.reduce((n,v)=>n+(s===undefined?v!==AIR:v===s),0);
 // would a push from the press by (dx, dy) screen pixels change any cell? Tried with the real push on a copy without paint.
@@ -155,7 +157,7 @@ function whyStill(d,i,up){
   if(i.mirror<=R&&i.mirror<=i.other+1)return MIRROR_SAY+(lightSides(i)?' Try another side.':'');
   const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
   // a turning point: pressed really near one, and a push the other way does not move it either
-  if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
+  if(i.s!==AIR&&!i.held&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
     return 'This is a turning point. It stays put; push beside it.';
   // along the side pressed, and across it would have moved something
   if(i.dir&&Math.min(i.other,i.mirror)<=R){

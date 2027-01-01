@@ -5496,6 +5496,8 @@ function masksBefore(start){
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
   const k=layerScale(),off=1.5*S.N,nodes=new Map(),inOld=masksBefore(start);
+  // (11f: an edge the push had to even out, the paint beside it goes the same little way further)
+  if(f.bent){const g=f;f=(x,y)=>{const d=g.bent(x,y),u=g(x-d[0],y-d[1]);return [u[0]+d[0],u[1]+d[1]];};}
   // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
@@ -7412,7 +7414,11 @@ function forwardOf(back,rounds=24){
 // where a push takes a point: f.steps are the short pushes it is made of, each undone exactly, first to last
 function pushCarry(f){
   const steps=f.steps.map(st=>forwardOf(st,20));
-  return (x,y)=>{let q=[x,y];for(const st of steps)q=st(q[0],q[1]);return q;};
+  return (x,y)=>{
+    let q=[x,y];for(const st of steps)q=st(q[0],q[1]);
+    if(f.bent&&(q[0]!==x||q[1]!==y)){const d=f.bent(q[0],q[1]);return [q[0]+d[0],q[1]+d[1]];}  // (11f: an edge the push had to even out)
+    return q;
+  };
 }
 function artPushed(art,f){
   if(!art||!art.length||!f||!f.steps)return art||NOART;
@@ -10278,6 +10284,7 @@ function push(from,to,start,R,M,finer=1){
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
+  f.brush=R/M.s;  // the brush's radius in cells (11f: how tightly a pushed edge may bend)
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
   // the cells handed out by the movement itself, into S. With finer steps the exact outline hands them out instead (11f),
   // so the caller asks for these only when that cannot be done
@@ -10749,6 +10756,8 @@ function drawLit(c,M){
 }
 // ----- the words, on release
 const lineSeen=new Set();
+// the exact outline can move with no cell changing hands (26)
+const outlineMoved=start=>!!S.curve&&!!start.curve&&S.curve!==start.curve&&S.curve.P.some((p,i)=>{const q=start.curve.P[i];return !q||p.length!==q.length||p.some((v,j)=>Math.hypot(v[0]-q[j][0],v[1]-q[j][1])>1e-3);});
 const cellsSame=(a,b)=>a.s.length===b.s.length&&a.s.every((v,k)=>v===b.s[k]&&same(a.h[k],b.h[k]));
 const tileCells=(t,s)=>t.s.reduce((n,v)=>n+(s===undefined?v!==AIR:v===s),0);
 // would a push from the press by (dx, dy) screen pixels change any cell? Tried with the real push on a copy without paint.
@@ -10772,7 +10781,7 @@ function whyStill(d,i,up){
   if(i.mirror<=R&&i.mirror<=i.other+1)return MIRROR_SAY+(lightSides(i)?' Try another side.':'');
   const across=()=>wouldPush(d,-dy,dx)||wouldPush(d,dy,-dx);
   // a turning point: pressed really near one, and a push the other way does not move it either
-  if(i.s!==AIR&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
+  if(i.s!==AIR&&!i.held&&symmetryMarks(i.s).turns.some(({p})=>{const q=PT(M,...ap(i.t,...p));return Math.hypot(q[0]-i.at[0],q[1]-i.at[1])<=Math.max(12,R/4);})&&!across())
     return 'This is a turning point. It stays put; push beside it.';
   // along the side pressed, and across it would have moved something
   if(i.dir&&Math.min(i.other,i.mirror)<=R){
@@ -11788,8 +11797,106 @@ function pushParts(c,mirror,gone,M){
   }
   return spans.map(s=>({c:s.a===0&&s.b===1?c:bezPart(c,s.a,s.b),move:s.move}));
 }
+// A push that piles the moved edge up against the still part folds it into a barb. The moved part leaves the still part as a
+// wire bends: where the carried points d (metric, dense; was: the same points before the push) turn tighter than radius rmin,
+// though they did not before, they are evened out, nothing else moving. lead, tail: the still points a smooth end runs on from.
+const PUSH_BEND=1/6;   // of the brush's radius: the tightest a push may bend an edge
+function pushBend(d,was,lead,tail,rmin){
+  const radius=(a,b,c)=>{const x=b[0]-a[0],y=b[1]-a[1],u=c[0]-b[0],v=c[1]-b[1],t=Math.abs(Math.atan2(x*v-y*u,x*u+y*v));return t<1e-6?Infinity:(Math.hypot(x,y)+Math.hypot(u,v))/2/t;};
+  const ds=rmin/3;
+  // evenly spaced points along a line of points, each remembering whether it was that tight before the push
+  const even=(pts,keep)=>{
+    const run=[0];for(let i=1;i<pts.length;i++)run.push(run[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const L=run[run.length-1],n=Math.max(2,Math.min(400,Math.ceil(L/ds))),out=[],had=[];
+    for(let k=0,i=1;k<=n;k++){const at=L*k/n;while(i<pts.length-1&&run[i]<at)i++;const u=run[i]>run[i-1]?Math.min(1,(at-run[i-1])/(run[i]-run[i-1])):0;
+      out.push(lerp(pts[i-1],pts[i],u));had.push(keep[u<0.5?i-1:i]);}
+    return {out,had};
+  };
+  const old=even(was,was.map(()=>false)).out,tight=old.map((p,i)=>i>0&&i<old.length-1&&radius(old[i-1],p,old[i+1])<rmin);
+  const before=d.map((_,i)=>tight[Math.round(i/(d.length-1)*(old.length-1))]);
+  let {out:p,had}=even(d,before);
+  // the ends stay; a ghost one step back along the still part holds the tangent there
+  const ghost=(end,from)=>{const l=Math.hypot(end[0]-from[0],end[1]-from[1])||1,s=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]);return [end[0]+(end[0]-from[0])/l*s,end[1]+(end[1]-from[1])/l*s];};
+  const a=lead?ghost(p[0],lead):null,z=tail?ghost(p[p.length-1],tail):null;
+  let q=(a?[a]:[]).concat(p,z?[z]:[]),keep=(a?[true]:[]).concat(had,z?[true]:[]),changed=false;
+  for(let it=0;it<400;it++){
+    const n=q.length,mark=new Uint8Array(n);let any=false;
+    for(let i=1;i<n-1;i++)if(!keep[i]&&radius(q[i-1],q[i],q[i+1])<rmin){any=true;for(let j=Math.max(1,i-3);j<=Math.min(n-2,i+3);j++)mark[j]=1;}
+    if(!any)break;
+    changed=true;
+    const next=q.slice(),lo=a?2:1,hi=n-(z?3:2);   // (the run's own ends, and the ghosts beyond them, stay)
+    for(let i=lo;i<=hi;i++)if(mark[i])next[i]=[(q[i-1][0]+2*q[i][0]+q[i+1][0])/4,(q[i-1][1]+2*q[i][1]+q[i+1][1])/4];
+    q=next;
+  }
+  return changed?q.slice(a?1:0,q.length-(z?1:0)):d;
+}
+// the point of the line through pts nearest q
+function nearOn(pts,q){
+  let best=pts[0],near=Infinity;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],dx=pts[i][0]-a[0],dy=pts[i][1]-a[1],u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1))),x=a[0]+u*dx,y=a[1]+u*dy,d=(q[0]-x)**2+(q[1]-y)**2;
+    if(d<near){near=d;best=[x,y];}
+  }
+  return best;
+}
+// The painting goes where the outline goes: where a push's edge was evened out (pushBend), what lies beside it moves the same
+// little way further. list[s]: [point, offset] in tile s's own coordinates. The answer: the offset at a lattice point.
+const PUSH_BENT_FAR=2;   // cells from the edge where it has faded away
+function pushBentAt(list,M){
+  const met=list.map(l=>l&&l.map(([p,d])=>{const q=M.to(p);return [q[0],q[1],d[0],d[1]];}));
+  return (x,y)=>{
+    const o=ownerAt(x,y),l=met[o.s];if(!l)return [0,0];
+    const q=M.to(ap(inv(o.t),x,y));let sum=0,u=0,v=0,near=PUSH_BENT_FAR;
+    for(const e of l){
+      const dx=e[0]-q[0],dy=e[1]-q[1];if(dx>=PUSH_BENT_FAR||dx<=-PUSH_BENT_FAR||dy>=PUSH_BENT_FAR||dy<=-PUSH_BENT_FAR)continue;
+      const r=Math.hypot(dx,dy);if(r>=PUSH_BENT_FAR)continue;
+      const w=(1-r/PUSH_BENT_FAR)/(r+0.05)**2;sum+=w;u+=w*e[2];v+=w*e[3];if(r<near)near=r;
+    }
+    if(!sum)return [0,0];
+    const fade=Math.min(1,(PUSH_BENT_FAR-near)/(PUSH_BENT_FAR-0.3))/sum,d=linOf(o.t,[u*fade,v*fade]);
+    return d;
+  };
+}
+// Points all but on top of each other (a cut beside an old point, push after push) are taken out: a piece shorter than
+// PUSH_APART is joined with a neighbour into one curve, with the same two ends and the same way in and out, if that stays
+// within the fit's tolerance. kept[k]: piece k must stay exactly as it is (a straight side the push did not reach).
+const PUSH_APART=1.5;   // cells
+function pushThin(P,sm,kept,M,tol){
+  const stuck=new Set();
+  const size=c=>{const a=M.to(c[0]),b=M.to(c[3]);return Math.hypot(b[0]-a[0],b[1]-a[1]);};
+  const way=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);return l>1e-9?[x/l,y/l]:null;};
+  // one curve for the pieces a and b, or null: {c, err}
+  const join=(a,b,joint)=>{
+    const A=a.map(M.to),B=b.map(M.to),into=way(A[2],A[3])||way(A[0],A[3]),out=way(B[0],B[1])||way(B[0],B[3]);
+    if(!joint&&into&&out&&Math.abs(Math.atan2(into[0]*out[1]-into[1]*out[0],into[0]*out[0]+into[1]*out[1]))>0.02)return null;   // a corner stays
+    const d=[];for(const c of [A,B])for(let i=d.length?1:0;i<=24;i++)d.push(bezAt(...c,i/24));
+    let c=bezFit(d,tol,1);if(c.length!==4)return null;
+    const t1=way(A[0],A[1])||way(A[0],A[3]),t2=way(B[3],B[2])||way(B[3],B[0]),turn=(e,h,t)=>{const l=Math.hypot(h[0]-e[0],h[1]-e[1]);return t?[e[0]+t[0]*l,e[1]+t[1]*l]:h;};
+    c=[d[0],turn(d[0],c[1],t1),turn(d[d.length-1],c[2],t2),d[d.length-1]];
+    const line=[];for(let i=0;i<=64;i++)line.push(bezAt(...c,i/64));
+    let err=0;for(const q of d){const r=nearOn(line,q);err=Math.max(err,Math.hypot(r[0]-q[0],r[1]-q[1]));}
+    return err<=tol?{c:[a[0],M.from(c[1]),M.from(c[2]),b[3]],err}:null;
+  };
+  for(;;){
+    let k=-1,least=PUSH_APART;
+    for(let i=0;i<kept.length;i++){const l=size(P.slice(3*i,3*i+4));if(l<least&&!stuck.has(P[3*i])){least=l;k=i;}}
+    if(k<0||kept.length<2)return;
+    let best=null;
+    for(const i of [k-1,k]){   // joined with the piece before, or the one after: pieces i and i+1
+      if(i<0||i+1>=kept.length)continue;
+      const other=i===k?i+1:i,a=P.slice(3*i,3*i+4),b=P.slice(3*i+3,3*i+7);
+      // two lines in one line (along a mirror, say) become one line, exactly; else a long untouched side is left alone
+      const inLine=pieceStraight(a,0)&&pieceStraight(b,0)&&pieceStraight(bezLine(a[0],b[3]),0)&&nearOn([M.to(a[0]),M.to(b[3])],M.to(a[3])).every((v,j)=>Math.abs(v-M.to(a[3])[j])<1e-3);
+      if(!inLine&&kept[other]&&size(P.slice(3*other,3*other+4))>=PUSH_APART)continue;
+      const r=inLine?{c:bezLine(a[0],b[3]),err:0}:join(a,b,sm[i+1]);
+      if(r&&(!best||r.err<best.err))best={...r,i,kept:kept[i]&&kept[i+1]};
+    }
+    if(!best){stuck.add(P[3*k]);continue;}
+    P.splice(3*best.i,7,...best.c);sm.splice(best.i+1,1);kept.splice(best.i,2,best.kept&&pieceStraight(best.c,0));
+  }
+}
 // Side pieces parts=[{c, move, line, sm: smooth where it starts}] pushed: the new points and flags, at most "most" pieces.
-function pushRun(parts,carry,M,tol,most){
+function pushRun(parts,carry,M,tol,most,rmin){
   // the moved parts beside each other are fitted as one; a corner with a real angle in it stays a corner
   const angled=(a,b)=>{const u=M.to(a.c[3]),v=M.to(a.c[2]),w=M.to(b.c[1]),x=[u[0]-v[0],u[1]-v[1]],y=[w[0]-u[0],w[1]-u[1]];
     return Math.abs(Math.atan2(x[0]*y[1]-x[1]*y[0],x[0]*y[0]+x[1]*y[1]))>0.02;};
@@ -11798,19 +11905,25 @@ function pushRun(parts,carry,M,tol,most){
     if(joins)g.parts.push(p);else groups.push({move:p.move,line:p.line,sm:p.sm,parts:[p]});});
   const fitted=groups.filter(g=>g.move&&!g.line).length,room=most-(groups.length-fitted);
   if(room<fitted)return null;
-  const P=[],sm=[];let used=0,left=fitted;
+  const P=[],sm=[],off=[];let used=0,left=fitted;
   for(const g of groups){
     let pts;
     if(!g.move)pts=g.parts[0].c;
     else if(g.line)pts=bezLine(carry(g.parts[0].c[0]),carry(g.parts[0].c[3]));
     else{
-      const dense=[];
+      const dense=[],was=[];
       for(const {c} of g.parts){
         let long=0;for(let k=1;k<4;k++){const a=M.to(c[k-1]),b=M.to(c[k]);long+=Math.hypot(b[0]-a[0],b[1]-a[1]);}
         const n=Math.max(8,Math.min(200,Math.ceil(long*2)));
-        for(let i=dense.length?1:0;i<=n;i++)dense.push(carry(bezAt(...c,i/n)));
+        for(let i=dense.length?1:0;i<=n;i++){const v=bezAt(...c,i/n);was.push(v);dense.push(carry(v));}
       }
-      const max=Math.max(1,Math.floor((room-used)/left)),f=bezFit(dense.map(M.to),tol,max).map(M.from);
+      // the still point beside a smooth end of the run, if there is one
+      const n=groups.indexOf(g),prev=groups[n-1],next=groups[n+1];
+      const lead=prev&&!prev.move&&g.sm?M.to(bezAt(...prev.parts[prev.parts.length-1].c,0.9)):null;
+      const tail=next&&!next.move&&next.sm?M.to(bezAt(...next.parts[0].c,0.1)):null;
+      const met=dense.map(M.to),bent=pushBend(met,was.map(M.to),lead,tail,1.5*rmin);   // (aimed higher: the fit may tighten it again)
+      if(bent!==met)met.forEach((q,i)=>{const to=nearOn(bent,q);if(Math.hypot(to[0]-q[0],to[1]-q[1])>0.05){const b=M.from(to);off.push([dense[i],[b[0]-dense[i][0],b[1]-dense[i][1]]]);}});
+      const max=Math.max(1,Math.floor((room-used)/left)),f=bezFit(bent,tol,max).map(M.from);
       f[0]=dense[0];f[f.length-1]=dense[dense.length-1];used+=(f.length-1)/3;left--;pts=f;
     }
     if(!P.length){P.push(...pts);sm.push(false);}else{sm.push(!!g.sm);P.push(...pts.slice(1));}
@@ -11829,15 +11942,23 @@ function pushRun(parts,carry,M,tol,most){
     if(prev&&!prev.move&&sm[a/3])turn(a,a+1,a-1);
     if(next&&!next.move&&sm[z/3])turn(z,z-1,z+1);
   });
-  return {P,sm};
+  // (which pieces may not be changed: straight ones the push left alone, and lines on a mirror)
+  const kept=[];
+  groups.forEach((g,n)=>{
+    const z=n+1<groups.length?groups[n+1].from:P.length-1;
+    for(let k=g.from;k<z;k+=3)kept.push(g.line||!g.move&&pieceStraight(P,k/3));
+  });
+  pushThin(P,sm,kept,M,tol);
+  return {P,sm,off};
 }
 // The curve "base" pushed by f, or base itself when the push does not reach the outline, or null when it cannot be done.
 function pushCurve(base,f){
-  const r=rigOf(base),move=pushCarry(f),M=curveMetric(),tol=0.3*curveTol(),seen=new Map();
+  const r=rigOf(base),move=pushCarry(f),M=curveMetric(),tol=0.3*curveTol(),rmin=Math.max(0.6,f.brush*PUSH_BEND),seen=new Map();
   // (the same point is asked about again and again; a step that reaches nowhere near it is not worth working out)
   const carry=p=>{const k=p[0]+','+p[1];let q=seen.get(k);if(!q){seen.set(k,q=f.steps.some(st=>st.reaches(p[0],p[1],p[0],p[1]))?move(...p):p);}return q;};
   const gone=p=>{const q=carry(p);return Math.hypot(q[0]-p[0],q[1]-p[1]);};
-  const P=base.P.slice(),sm=base.sm.slice();let any=false;
+  const P=base.P.slice(),sm=base.sm.slice(),off=[];let any=false;f.bent=null;
+  const offAt=(s,g,p,d)=>(off[s]||(off[s]=[])).push([g?ap(g,p[0],p[1]):p,g?linOf(g,d):d]);
   for(let i=0;i<base.P.length;i++){
     const [,b,g,rev]=base.sd[i];if(b<i)continue;
     const p=base.P[i],n=(p.length-1)/3,half=b===i&&rev;   // a side that is its own partner: one half is done, the other follows
@@ -11855,17 +11976,20 @@ function pushCurve(base,f){
       list.forEach((s,k)=>{parts.push({...s,sm:k?true:q.sm});if(s.move)hit=true;});
     }
     if(!hit)continue;
-    const out=pushRun(parts,carry,M,tol,half?(CURVE_MAX-1)>>1:CURVE_MAX-1);if(!out)return null;
+    const out=pushRun(parts,carry,M,tol,half?(CURVE_MAX-1)>>1:CURVE_MAX-1,rmin);if(!out)return null;
     let pts=out.P,flags=out.sm;
     if(half){
       pts=pts.concat(pts.slice(0,-1).reverse().map(q=>ap(g,q[0],q[1])));
       flags=flags.slice(0,-1).concat(true,flags.slice(0,-1).reverse());
     }
     any=true;P[i]=pts;sm[i]=flags;
+    // (the partner's side moves the same way; so does the other half of a side that is its own partner)
+    for(const [p0,d] of out.off){offAt(base.sd[i][0],null,p0,d);offAt(base.sd[b][0],g,p0,d);}
     if(b!==i){P[b]=(rev?pts.slice().reverse():pts).map(q=>ap(g,q[0],q[1]));sm[b]=rev?flags.slice().reverse():flags.slice();}
   }
   if(!any)return base;
   const cur={...base,P,sm},rig=rigOf(cur);
+  if(off.length)f.bent=pushBentAt(off,M);
   return rig.bad?null:rigCurve(rig,cur);   // (every point exactly where its partners put it)
 }
 // has the state a curve in use? A push from it keeps the curve, whether or not it has straight sides: a push must not turn
@@ -11874,6 +11998,62 @@ const PUSH_FINER=4;
 function keepsCurve(start){
   const base=start.curve;if(!base||G.fixed||G.strip)return false;
   const now=S;S=start;const sig=cellSig();S=now;return base.sig===sig;
+}
+// A grab near a turning point meets its own turned copy, and the two cancel: the edge hardly moves. So a press that near takes
+// hold this far (of the brush's reach) beside the turning point, along the edge; the point itself stays. d: the drag, g: where
+// the pointer is now. The answer: how far the press and the pointer are both moved along, in lattice units.
+const PUSH_HOLD=0.4;
+function pushHold(d,g){
+  let h=d.hold;
+  if(h&&h.sure)return h.by;
+  const M=d.M,scr=p=>[M.a*p[0]+M.c*p[1],M.b*p[0]+M.d*p[1]],from=scr(d.from),reach=PUSH_HOLD*(d.R||pushRadius(M));
+  const apart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(!h){h=d.hold={by:[0,0],sure:true,arms:holdArms(d,scr,from,reach)};}
+  const arms=h.arms;if(!arms)return h.by;
+  // how far along each way out of the turning point the press is
+  const at=arms.map(arm=>{let best=null,run=0;
+    for(let k=1;k<arm.length;k++){
+      const a=scr(arm[k-1]),b=scr(arm[k]),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),u=l?Math.max(0,Math.min(1,((from[0]-a[0])*dx+(from[1]-a[1])*dy)/(l*l))):0;
+      const off=apart(from,[a[0]+u*dx,a[1]+u*dy]);if(!best||off<best.off-1e-9)best={off,along:run+u*l};
+      run+=l;
+    }
+    return best;});
+  const armAt=(arm,along)=>{let run=0;for(let k=1;k<arm.length;k++){const l=apart(scr(arm[k-1]),scr(arm[k]));if(run+l>=along&&l)return lerp(arm[k-1],arm[k],(along-run)/l);run+=l;}return arm[arm.length-1];};
+  let n=at[0].along-at[1].along>3?0:at[1].along-at[0].along>3?1:-1;
+  if(n<0){   // pressed on the turning point itself: the way the drag goes picks the side, and it stays picked
+    const v=scr([g[0]-d.from[0],g[1]-d.from[1]]),to=arms.map(arm=>{const a=scr(armAt(arm,reach)),b=scr(arm[0]);return v[0]*(a[0]-b[0])+v[1]*(a[1]-b[1]);});
+    n=to[1]>to[0]?1:0;h.sure=Math.hypot(v[0],v[1])>=8;
+  }else h.sure=true;
+  const arm=arms[n],a=at[n].along,on=armAt(arm,a),off=apart(from,scr(on)),far=Math.sqrt(Math.max(0,reach*reach-off*off));
+  if(far<=a)return h.by=[0,0];
+  const to=armAt(arm,far);h.by=[to[0]-on[0],to[1]-on[1]];
+  if(h.sure&&d.info){   // the arrows stand where the edge is taken hold of
+    const now=S,c=cache;S=d.start;cache=null;
+    try{const l=pushInfo(P(screen(),d.from[0]+h.by[0],d.from[1]+h.by[1]),{s:d.info.s,t:d.info.t},'push',true);if(l.g&&l.q){d.info.g=l.g;d.info.t=l.t;d.info.q=l.q;d.info.held=true;}}
+    finally{S=now;cache=c;}
+  }
+  return h.by;
+}
+// the two ways along the outline out of the turning point the press is near, or null (a turning point a mirror runs through
+// is pinned for good, and left as it is). Worked out at the press, on the state as it was then.
+function holdArms(d,scr,from,reach){
+  const o=d.info||ownerAtIn(d.from[0],d.from[1]);if(o.s===AIR)return null;
+  const marks=symmetryMarks(o.s),onMirrorLine=p=>marks.mirrors.some(([a,b])=>Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))<1e-6*Math.hypot(b[0]-a[0],b[1]-a[1]));
+  let T=null,near=reach;
+  for(const {p} of marks.turns){const w=ap(o.t,...p),q=scr(w),far=Math.hypot(q[0]-from[0],q[1]-from[1]);if(far<near&&!onMirrorLine(p)){near=far;T=w;}}
+  if(!T)return null;
+  const loop=curveLoop(d.start.curve,o.s).map(p=>ap(o.t,...p)),n=loop.length,at=scr(T);
+  let k=0,best=Infinity;
+  for(let i=0;i<n;i++){
+    const a=scr(loop[i]),b=scr(loop[(i+1)%n]),dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((at[0]-a[0])*dx+(at[1]-a[1])*dy)/(dx*dx+dy*dy||1))),off=Math.hypot(at[0]-a[0]-u*dx,at[1]-a[1]-u*dy);
+    if(off<best){best=off;k=i;}
+  }
+  if(best>d.M.s)return null;
+  return [1,-1].map(way=>{
+    const arm=[T];let run=0;
+    for(let i=0;i<n&&run<2*reach;i++){const p=loop[((way>0?k+1+i:k-i)%n+n)%n],a=scr(arm[arm.length-1]),b=scr(p);run+=Math.hypot(b[0]-a[0],b[1]-a[1]);arm.push(p);}
+    return arm;
+  });
 }
 // After a push from such a state has handed the cells out its own way: push the curve instead and hand the cells out from
 // it. True: done. False: the outline cannot be pushed like that (it would cross itself or a neighbour, or come apart).
@@ -13185,7 +13365,9 @@ function pushTo(g){
   const was=copy(S),R=drag.R||pushRadius(drag.M);
   // (26) a tile with a curve: its exact outline is pushed (11f), in finer steps that cannot fold it
   if(drag.finer===undefined)drag.finer=keepsCurve(drag.start)?PUSH_FINER:1;
-  let f=push(drag.from,g,drag.start,R,drag.M,drag.finer);
+  // (pressed near a turning point, it takes hold beside it: pushHold, 11f)
+  const by=drag.finer>1?pushHold(drag,g):[0,0];
+  let f=push([drag.from[0]+by[0],drag.from[1]+by[1]],[g[0]+by[0],g[1]+by[1]],drag.start,R,drag.M,drag.finer);
   // (02e) a strip's tile reached the window's edge: more air, and the same push worked out again from the press
   while(G.strip&&stripTouch()&&G.tall<STRIP.END){stripRaise();f=push(drag.from,g,drag.start,R,drag.M);}
   // then the cells follow that outline; where it would cross itself or a neighbour, the push stops at the last good place
@@ -13217,7 +13399,7 @@ function finish(){
   // Grow and Carve leave the art where it is: cells a tile gains take the nearest colour, cells it loses take
   // their art with them (Push is the tool that moves art along)
   if((d.kind==='add'||d.kind==='remove')&&S.s.some((v,k)=>v!==d.start.s[k]||!same(S.h[k],d.start.h[k]))){cache=null;pushPaint(d.start,()=>[0,0]);}
-  const moved=d.info&&!cellsSame(S,d.start);
+  const moved=d.info&&(!cellsSame(S,d.start)||outlineMoved(d.start));
   // (strips: Undo goes back to the state at the press, before any air was added; a drag that changed nothing goes back to it at once)
   if(changed(d.start)){if(d.orig){stripShrink();remember(d.orig);}else remember(d.start);}
   else if(d.orig&&d.orig.tall!==S.tall)load(d.orig);

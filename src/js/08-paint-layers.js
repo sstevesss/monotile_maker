@@ -120,6 +120,8 @@ function masksBefore(start){
 function pushPaint(start,f){
   if(!start.paint.some(a=>a)){S.paint=start.paint;return;}
   const k=layerScale(),off=1.5*S.N,nodes=new Map(),inOld=masksBefore(start);
+  // (11f: an edge the push had to even out, the paint beside it goes the same little way further)
+  if(f.bent){const g=f;f=(x,y)=>{const d=g.bent(x,y),u=g(x-d[0],y-d[1]);return [u[0]+d[0],u[1]+d[1]];};}
   // the displacement is worked out once per cell corner and blended in between
   const node=(u,v)=>{const key=v*10000+u;let d=nodes.get(key);if(!d)nodes.set(key,d=f(u,v));return d;};
   S.paint=start.paint.map((old,t)=>{
