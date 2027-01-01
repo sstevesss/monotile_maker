@@ -41,7 +41,7 @@ var sculptMoved=null,curveMoved=null,edgeMoved=null;
 }
 const BAR_HINTS={push:'Push: drag an edge or area; every copy follows.',add:'Grow: start inside a tile and drag outwards.',
   remove:'Carve: start inside a tile and drag over it.',
-  curve:'Curves: drag a point or handle. Click an edge to add a point, double-click one to remove it. Arrow keys nudge the picked one. With Straight lines on, straight sides stay straight: switch it off to bend one. Hold Alt to drag a corner without the pull.'};
+  curve:'Curves: drag a point, or click an edge to add one. Right-click a point: smooth or sharp. Double-click: remove it. Hold Alt: no pull. To bend a straight side, switch Straight lines off.'};
 function syncSculptBar(){
   if(!sculptMoved)return;
   const inSheet=phone(),bar=$('sculptBar'),home=sculptMoved.length&&sculptMoved[0][0].parentNode!==bar;
