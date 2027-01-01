@@ -54,5 +54,6 @@ Not by tracing again after the push, but by pushing the exact outline itself: a 
 - **A stamp inside a bucket fill shows slivers of tile colour after a corner moves** (scratchpad `straight2/i1-z.png`): the stamp keeps its shape, the hole the fill left round it bends. Idea: a hole that belongs to a stamp moves with the stamp, unbent; or the fill is poured again under it. Do it before step 2, which moves far more paint.
 - Very hard drags on dented tiles can fold paint over itself (up to about 9% of sample points outside the tile; `fold-p6.png`, `fold-pg.png`).
 - One sweep still jumps 5.8 px per px of pointer at a catch (aim: about 2).
-- An old error, also on the live page: `outline()` "Cannot read properties of undefined (reading 'pop')" in random sweeps.
+- **Not a fault:** the `outline()` error "Cannot read properties of undefined (reading 'pop')" came from a test script that called `fresh(32,'p6',1)` straight, and 32 is not a size of the triangle grid (`GRID.sizes`). Switching kinds through `$('sym').onchange`, as the app does: 324 hard random Curves drags over 7 kinds, no error (2027-01-01). Test scripts: set the kind that way, or take N from `GRID.sizes`.
+- Done since (2027-01-01): slivers round stamps in a fill (`holdRigid`), step 1b (`11f-curve-push.js`), the highlight on a curve tile, the error on a pinned corner, no Undo step for a drag that changes nothing.
 - Two browser tab crashes in the builder's timing script, cause not found; 131 more hard drags and two runs of the same script gave none.
