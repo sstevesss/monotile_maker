@@ -5331,8 +5331,14 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     spots = page.evaluate("""()=>{draw();const c=curveNow(),r=rigOf(c),M=screen(),b=cv.getBoundingClientRect();return c.lp[cFocus.s].filter(i=>r.fixed.has(r.root[slotOf(r,i,0)])).map(i=>{const q=P(M,...ap(cFocus.t,...c.P[i][0]));return [q[0]+b.left,q[1]+b.top]})}""")
     shape = page.evaluate("JSON.stringify(curveSave(curveNow()).P)")
     n = len(errors)
+    steps0 = page.evaluate("past.length")
     for x_, y_ in spots:
         sdrag_(x_, y_, 30, -24)
+    said = page.evaluate("$('status').textContent")
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(600)
+    check("straight sides: a pinned corner, dragged or nudged, adds no Undo step and says why it stays (no word about handles while none show)",
+          page.evaluate("past.length") == steps0 and "stays put" in said and "handles" not in said, [page.evaluate("past.length") - steps0, said])
     check("straight sides: dragging a pinned corner moves nothing and raises no error",
           len(spots) >= 2 and len(errors) == n and page.evaluate("JSON.stringify(curveSave(curveNow()).P)") == shape, [len(spots), errors[n:][:1]])
 

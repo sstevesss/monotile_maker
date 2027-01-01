@@ -505,7 +505,7 @@ function curveDown(at){
   if(h&&!h.curve){
     cSel={i:h.i,j:h.j,s:cFocus.s,t:cFocus.t};
     const r=rigCopy(rigOf(cur)),x=slotOf(r,h.i,h.j);
-    if(h.j%3===0&&r.fixed.has(r.root[x]))say('That point sits on a turning point, so it stays put. Its handles still move.');
+    if(h.j%3===0&&r.fixed.has(r.root[x]))say('That point sits on a turning point, so it stays put.'+(cur.P[h.i].some((p,j)=>Math.abs(j-h.j)===1&&handleShown(cur,h.i,j))?' Its handles still move.':''));
     if(h.j%3===0)r.keep=keptStraight(r,cur,x);
     drag.x=x;drag.rig=r;drag.cur0=cur;drag.t=cFocus.t;cLive={d:drag,cur};fadeUi(true);
     drag.ref=ap(cFocus.t,...cur.P[h.i][h.j]);   // the Spiral view: where the point is on the plane, so the pointer's lattice point is taken in the copy nearest it
@@ -537,9 +537,11 @@ function dragTo(d,q){
   if(hit){d.rig=hit.r;cLive={d,cur:hit.cur};}
   cache=null;
 }
+// A drag or nudge that ended where it began (a point that cannot move, or one put back) changes nothing: no Undo step.
+const curveSame=(a,b)=>a.P.every((p,i)=>p.length===b.P[i].length&&p.every((q,j)=>Math.abs(q[0]-b.P[i][j][0])<1e-9&&Math.abs(q[1]-b.P[i][j][1])<1e-9))&&a.sm.every((f,i)=>f.every((on,m)=>!!on===!!b.sm[i][m]));
 function curveUp(d){
   const live=cLive&&cLive.d===d?cLive.cur:null;cLive=null;cache=null;
-  if(d.x!==undefined&&d.moved&&live)curveApply(live);
+  if(d.x!==undefined&&d.moved&&live){if(!curveSame(live,d.cur0))curveApply(live);}
   else if(d.tap&&performance.now()-d.tap.time<600){
     if(curveLock)say('Points are locked: untick "Lock points" to add more.');else curveAddAt(d.tap);}
   redraw();
@@ -559,7 +561,7 @@ function curveNudge(dx,dy){
   cache=null;redraw();
   clearTimeout(nudgeTimer);nudgeTimer=setTimeout(curveSettle,450);
 }
-function curveSettle(){clearTimeout(nudgeTimer);if(!cNudge)return;const n=cNudge;cNudge=null;cache=null;curveApply(n.live);}
+function curveSettle(){clearTimeout(nudgeTimer);if(!cNudge)return;const n=cNudge;cNudge=null;cache=null;if(curveSame(n.live,n.cur0))redraw();else curveApply(n.live);}
 function curveKey(e){
   const k=e.key,step=e.shiftKey?10:1,arrows={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
   if(arrows[k]&&cSel){e.preventDefault();curveNudge(...arrows[k]);return true;}
