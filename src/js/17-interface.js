@@ -266,6 +266,8 @@ function penInfo(e){if(e.pointerType==='pen'){penUsed=true;penAt=performance.now
 function movesIn(e){const a=e.getCoalescedEvents?e.getCoalescedEvents():null;return a&&a.length>1?a.slice(0,-1).concat(e):[e];}
 // is the stroke in hand a freehand line (pencil, eraser, vine, pattern brush)? Only those take every point.
 const freeLine=()=>drag.kind==='draw'&&(drag.oldOnly?paintTool==='erase':!!drag.art&&drag.art.g.k==='line'&&!drag.own&&!SHAPE_TOOLS.includes(paintTool));
+// A plain tap on the pattern that put a panel away (28d) leaves no mark; a drag from the same press works as always.
+var tapShut=null;   // {id,x,y} while that press is down and has not moved
 cv.onpointerdown=e=>{
   if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(e.button>1&&!(e.button===5&&e.pointerType==='pen'))return;   // 5: the rubber end of a pen
@@ -315,6 +317,7 @@ cv.onpointermove=e=>{
   if(e.pointerType==='touch'&&!pointers.has(e.pointerId))return;
   if(e.pointerType==='pen')penInfo(e);
   hover=pos(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,hover);
+  if(tapShut&&tapShut.id===e.pointerId&&Math.hypot(e.clientX-tapShut.x,e.clientY-tapShut.y)>6)tapShut=null;
   if(spiralOn()&&spiral.kind==='solid'&&solidLift(e))return;   // (07c) a line that left the solid: the pen is off the paper
   const many=drag&&freeLine()?movesIn(e):null;   // (the Spiral view's tracking then follows point by point, below)
   if(drag&&drag.spT&&!many)spdTrackMove(hover);
@@ -355,6 +358,8 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   if(!pointers.delete(e.pointerId))return; // a hand resting on the screen while a pen draws was never counted
+  const shut=tapShut;tapShut=null;
+  if(shut&&shut.id===e.pointerId&&drag&&drag.start&&!pinch){dropStroke();redraw();return;}
   if(drag&&drag.info&&e.type==='pointerup')drag.up=pos(e);
   if(pinch){if(!pointers.size){if(pinch.ball)spiralKeep();pinch=null;}return;}
   if(lasso){const pts=lasso;lasso=null;lassoOn=false;$('lasso').setAttribute('aria-pressed',false);

@@ -99,6 +99,9 @@ for(const k in POPS)if(!POPS[k].item){
   btn.onclick=()=>popOpen(k);
 }
 addEventListener('pointerdown',e=>{
+  tapShut=null;
+  // (the paint pop-ups are not among these: after choosing an effect, a tap is meant to paint)
+  if(e.target===cv&&e.button===0&&['repeat','menu','view','rules','prefs','tiles','explore'].some(k=>POPS[k]&&!$(POPS[k].box).hidden))tapShut={id:e.pointerId,x:e.clientX,y:e.clientY};
   for(const k in POPS)if(k!=='objects'&&!$(POPS[k].box).hidden&&!e.target.closest('#'+POPS[k].box+',#'+POPS[k].btn+',#phoneBar,#dockRepeat,#ask,#undoPill,#tourCard'+(k==='view'?',#viewPill':'')))popOpen(k,false);},true);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape'||asking||!popNow()||document.querySelector('dialog[open]'))return;

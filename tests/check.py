@@ -10397,6 +10397,25 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     nudge = pop.inner_text("#barHint")
     pop.evaluate("setTool('push')")
     check("the sculpt bar says why a kaleidoscope tile cannot change, and how to nudge a curve point", lock[0] == "paint" and lock[1].startswith("Every edge") and lock[2] == 0 and "Arrow keys" in nudge, [lock, nudge])
+    # a tap on the pattern that puts a panel away leaves no mark; a drag from the same press paints, and so does the next tap
+    pop.evaluate("pickRepeat('p1');popsClose();setTool('paint');setPaintTool('pencil')")
+    marks = [pop.evaluate("S.art.length")]
+    for dx in (0, 60, None):
+        if dx is not None:
+            pop.click("#repeatBtn")
+            pop.wait_for_timeout(200)
+            # a place beside the open panel that is pattern, with pattern to its right as well
+            sx, sy = pop.evaluate("(()=>{for(let y=150;y<innerHeight-90;y+=20)for(let x=innerWidth-90;x>90;x-=20)if([0,30,65].every(d=>document.elementFromPoint(x+d,y)===cv))return [x,y]})()")
+        pop.mouse.move(sx, sy)
+        pop.mouse.down()
+        if dx:
+            pop.mouse.move(sx + dx, sy, steps=5)
+        pop.mouse.up()
+        marks.append([pop.evaluate("$('repPop').hidden"), pop.evaluate("S.art.length") - (marks[-1] if isinstance(marks[-1], int) else 0), pop.evaluate("past.length")])
+        marks.append(pop.evaluate("S.art.length"))
+    check("a tap that closes the Repeat library leaves no mark and no Undo step; a drag from that press paints, and the next tap paints",
+          marks[1][:2] == [True, 0] and marks[3][0] and marks[3][1] > 0 and marks[5][1] > 0 and marks[3][2] == marks[1][2] + 1, marks)
+    pop.evaluate("undo();undo();setTool('push')")
     crowd = []
     for w in (720, 809, 989, 1280, 1600):
         pop.set_viewport_size({"width": w, "height": 850})
