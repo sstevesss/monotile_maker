@@ -206,8 +206,8 @@ function shownNear(at,r){
 function pushTo(g){
   // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
   const was=copy(S),R=drag.R||pushRadius(drag.M);
-  // (26) a tile with straight sides: its exact outline is pushed (11f), in finer steps that cannot fold it
-  if(drag.finer===undefined)drag.finer=keepsSides(drag.start)?PUSH_FINER:1;
+  // (26) a tile with a curve: its exact outline is pushed (11f), in finer steps that cannot fold it
+  if(drag.finer===undefined)drag.finer=keepsCurve(drag.start)?PUSH_FINER:1;
   let f=push(drag.from,g,drag.start,R,drag.M,drag.finer);
   // (02e) a strip's tile reached the window's edge: more air, and the same push worked out again from the press
   while(G.strip&&stripTouch()&&G.tall<STRIP.END){stripRaise();f=push(drag.from,g,drag.start,R,drag.M);}
@@ -247,8 +247,8 @@ function finish(){
   refresh();
   if(d.info&&d.up)pushSays(d,d.up,told,moved);
   // (26) Grow and Carve let the whole curve go, straight sides too; so does a push that the exact outline cannot follow
-  if((d.kind==='push'||d.kind==='add'||d.kind==='remove')&&!told&&d.start.curve&&!cellsSame(S,d.start)&&hasStraight(d.start.curve)&&!curveNow())
-    say((d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving')+' made the straight sides ordinary again. Undo brings them back.');
+  if((d.kind==='push'||d.kind==='add'||d.kind==='remove')&&!told&&!cellsSame(S,d.start)&&keepsCurve(d.start)&&!curveNow())
+    say((d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving')+' made the '+(hasStraight(d.start.curve)?'straight sides':'smooth outline')+' ordinary again. Undo brings '+(hasStraight(d.start.curve)?'them':'it')+' back.');
   else if(d.stopped&&!told)say('The push stopped there: further would make the tiles overlap.');
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand

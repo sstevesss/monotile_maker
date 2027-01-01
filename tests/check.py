@@ -5308,6 +5308,34 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     sdrag_(at[0], at[1], 25, 12)
     said = page.evaluate("$('status').textContent")
     check("straight sides: Carve lets the straight sides go and says so, with Undo", "made the straight sides ordinary again" in said and "Undo" in said, said)
+    # a push keeps any curve, straight sides or not; pointing with Push then marks the curve's own sides, not the cells
+    tile_("p1")
+    page.evaluate("$('cLines').checked=false;const c=curveNow();curveKeep({...c,P:c.P.map((p,i)=>p.map(q=>q.slice()))});setTool('curve')")
+    for k in (0, 1):
+        m = page.evaluate("""k=>{draw();const M=screen(),c=curveNow(),t=cFocus.t,i=c.lp[cFocus.s][k],r=cv.getBoundingClientRect(),q=P(M,...ap(t,...bezAt(...c.P[i].slice(0,4),0.5)));return [q[0]+r.left,q[1]+r.top]}""", k)
+        page.mouse.click(*m)
+        page.wait_for_timeout(60)
+        sdrag_(m[0], m[1], 18, 16)
+    bent = page.evaluate("!!S.curve&&!hasStraight(S.curve)")
+    push26_("any", 0.4, 14, -18)
+    kept = page.evaluate("!!curveNow()")
+    said = page.evaluate("$('status').textContent")
+    check("straight sides: a curve with no straight side left is kept through a push too, and nothing is said about losing it",
+          bent and kept and "ordinary" not in said and page.evaluate(COVER_STRAIGHT) == 0, [bent, kept, said])
+    off = page.evaluate("""()=>{const c=curveNow(),f=curveFlats(c),a=tileSides();return [a.length,a.every(s=>f.some(x=>x.pts===s.loop.pts)),
+      Math.max(...a.map(s=>{const e=ap(inv(s.nb.t),...s.loop.pts[0]);return Math.min(...a.flatMap(o=>o.s===s.nb.s?[o.loop.pts[0],o.loop.pts[o.loop.pts.length-1]]:[]).map(q=>Math.hypot(q[0]-e[0],q[1]-e[1])))}))]}""")
+    check("straight sides: the edge marked under the pointer, and its partner, are the curve's own sides", off[0] >= 4 and off[1] and off[2] < 1e-6, off)
+    # a pinned corner (on a turning point) dragged: nothing moves and nothing goes wrong (it threw "Invalid typed array length")
+    page.evaluate("$('cLines').checked=true")
+    tile_("p4")
+    spots = page.evaluate("""()=>{draw();const c=curveNow(),r=rigOf(c),M=screen(),b=cv.getBoundingClientRect();return c.lp[cFocus.s].filter(i=>r.fixed.has(r.root[slotOf(r,i,0)])).map(i=>{const q=P(M,...ap(cFocus.t,...c.P[i][0]));return [q[0]+b.left,q[1]+b.top]})}""")
+    shape = page.evaluate("JSON.stringify(curveSave(curveNow()).P)")
+    n = len(errors)
+    for x_, y_ in spots:
+        sdrag_(x_, y_, 30, -24)
+    check("straight sides: dragging a pinned corner moves nothing and raises no error",
+          len(spots) >= 2 and len(errors) == n and page.evaluate("JSON.stringify(curveSave(curveNow()).P)") == shape, [len(spots), errors[n:][:1]])
+
     # a bucket fill poured round a stamp, spray dots and words follows them when the edge moves: no slivers beside them
     PUSH26_BARE = """()=>{const B=Bm(),sh=shapes();let n=0;const p=tilePicture([sh[0]],B,900),{x,W,H,bits}=p;
       const In=bits(()=>x.fill(pathOf(sh[0].map(l=>l.pts)))),rim=bits(()=>{x.lineWidth=.6;x.stroke(pathOf(sh[0].map(l=>l.pts)))});

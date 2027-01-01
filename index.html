@@ -10437,6 +10437,16 @@ let sidesFor=null,sideList=[];
 function tileSides(){
   const sh=shapes();if(sidesFor===sh)return sideList;
   sidesFor=sh;sideList=[];
+  // with a curve in use (11c) the sides are the curve's own, so the marks follow the line as it is drawn, not the cells
+  const cur=!G.fixed&&sh[0]&&sh[0][0]&&sh[0][0].edge?curveNow():null;
+  if(cur){
+    const flats=curveFlats(cur);
+    cur.lp.forEach((list,s)=>{for(const i of list){
+      const [,b,g]=cur.sd[i],nb={s:cur.sd[b][0],t:inv(g)},pts=flats[i].pts;
+      if(!is(nb,{s,t:I}))sideList.push({s,loop:{pts,raw:pts},idx:pts.map((_,k)=>k),nb});
+    }});
+    return sideList;
+  }
   sh.forEach((loops,s)=>loops.forEach(loop=>{
     const n=loop.raw.length,js=loop.js.length?loop.js:[0];
     js.forEach((j,x)=>{
@@ -11548,6 +11558,8 @@ function snapCorner(r,cur,x,t,q){
   const see=y=>{const [p,a,b]=C.map(c=>P(M,...ap(t,...rigPos(c,y))));return {p,J:[[a[0]-p[0],a[1]-p[1]],[b[0]-p[0],b[1]-p[1]]]};};
   const still=v=>Math.hypot(...v.J[0],...v.J[1])<1e-6;
   const X=see(x),move=d=>Math.hypot(X.J[0][0]*d[0]+X.J[1][0]*d[1],X.J[0][1]*d[0]+X.J[1][1]*d[1]),big=Math.hypot(...X.J[0],...X.J[1]);
+  // a pinned corner (on a turning point) goes nowhere, whatever the pointer does: nothing to pull (and no size to measure by)
+  if(big<1e-6){const guides=[];guides.marks=[];return {q,guides};}
   const i=r.side[x],j=r.idx[x],last=cur.P[i].length-1,kept=new Set(r.keep.map(([a,k])=>a+':'+k)),ends=[];
   const after=j<last?[i,j/3,3]:[r.next[i],0,3],before=j>0?[i,j/3-1,0]:[r.prev[i],(cur.P[r.prev[i]].length-4)/3,0];
   for(const [a,k,e] of [after,before])if(kept.has(a+':'+k))ends.push(see(slotOf(r,a,3*k+e)));
@@ -11851,10 +11863,11 @@ function pushCurve(base,f){
   const cur={...base,P,sm},rig=rigOf(cur);
   return rig.bad?null:rigCurve(rig,cur);   // (every point exactly where its partners put it)
 }
-// has the state a curve in use with straight sides of its own: a push from it keeps them
+// has the state a curve in use? A push from it keeps the curve, whether or not it has straight sides: a push must not turn
+// a smooth outline into cells halfway through a session
 const PUSH_FINER=4;
-function keepsSides(start){
-  const base=start.curve;if(!base||G.fixed||G.strip||!hasStraight(base))return false;
+function keepsCurve(start){
+  const base=start.curve;if(!base||G.fixed||G.strip)return false;
   const now=S;S=start;const sig=cellSig();S=now;return base.sig===sig;
 }
 // After a push from such a state has handed the cells out its own way: push the curve instead and hand the cells out from
@@ -13165,8 +13178,8 @@ function shownNear(at,r){
 function pushTo(g){
   // with the minimum size switched on, a push that would squeeze a tile below it keeps the last shape that did not
   const was=copy(S),R=drag.R||pushRadius(drag.M);
-  // (26) a tile with straight sides: its exact outline is pushed (11f), in finer steps that cannot fold it
-  if(drag.finer===undefined)drag.finer=keepsSides(drag.start)?PUSH_FINER:1;
+  // (26) a tile with a curve: its exact outline is pushed (11f), in finer steps that cannot fold it
+  if(drag.finer===undefined)drag.finer=keepsCurve(drag.start)?PUSH_FINER:1;
   let f=push(drag.from,g,drag.start,R,drag.M,drag.finer);
   // (02e) a strip's tile reached the window's edge: more air, and the same push worked out again from the press
   while(G.strip&&stripTouch()&&G.tall<STRIP.END){stripRaise();f=push(drag.from,g,drag.start,R,drag.M);}
@@ -13206,8 +13219,8 @@ function finish(){
   refresh();
   if(d.info&&d.up)pushSays(d,d.up,told,moved);
   // (26) Grow and Carve let the whole curve go, straight sides too; so does a push that the exact outline cannot follow
-  if((d.kind==='push'||d.kind==='add'||d.kind==='remove')&&!told&&d.start.curve&&!cellsSame(S,d.start)&&hasStraight(d.start.curve)&&!curveNow())
-    say((d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving')+' made the straight sides ordinary again. Undo brings them back.');
+  if((d.kind==='push'||d.kind==='add'||d.kind==='remove')&&!told&&!cellsSame(S,d.start)&&keepsCurve(d.start)&&!curveNow())
+    say((d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving')+' made the '+(hasStraight(d.start.curve)?'straight sides':'smooth outline')+' ordinary again. Undo brings '+(hasStraight(d.start.curve)?'them':'it')+' back.');
   else if(d.stopped&&!told)say('The push stopped there: further would make the tiles overlap.');
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand

@@ -92,6 +92,8 @@ function snapCorner(r,cur,x,t,q){
   const see=y=>{const [p,a,b]=C.map(c=>P(M,...ap(t,...rigPos(c,y))));return {p,J:[[a[0]-p[0],a[1]-p[1]],[b[0]-p[0],b[1]-p[1]]]};};
   const still=v=>Math.hypot(...v.J[0],...v.J[1])<1e-6;
   const X=see(x),move=d=>Math.hypot(X.J[0][0]*d[0]+X.J[1][0]*d[1],X.J[0][1]*d[0]+X.J[1][1]*d[1]),big=Math.hypot(...X.J[0],...X.J[1]);
+  // a pinned corner (on a turning point) goes nowhere, whatever the pointer does: nothing to pull (and no size to measure by)
+  if(big<1e-6){const guides=[];guides.marks=[];return {q,guides};}
   const i=r.side[x],j=r.idx[x],last=cur.P[i].length-1,kept=new Set(r.keep.map(([a,k])=>a+':'+k)),ends=[];
   const after=j<last?[i,j/3,3]:[r.next[i],0,3],before=j>0?[i,j/3-1,0]:[r.prev[i],(cur.P[r.prev[i]].length-4)/3,0];
   for(const [a,k,e] of [after,before])if(kept.has(a+':'+k))ends.push(see(slotOf(r,a,3*k+e)));

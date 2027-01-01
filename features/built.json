@@ -563,7 +563,7 @@
 "curveFollow",
 "curveCarry"
 ],
-"gotcha": "A curve counts only while the cells stay as they were: Grow or Carve drops it (Undo brings it back), and so does a push unless the curve has straight sides, which a push keeps where it does not reach. Lock points stops adding and removing. The painting moves when you let go. A tile pinched very hard can fold paint over itself. Line width follows the stretch.",
+"gotcha": "A curve counts only while the cells stay as they were: Grow or Carve drops it (Undo brings it back); a push keeps it. Lock points stops adding and removing. The painting moves when you let go. A tile pinched very hard can fold paint over itself. Line width follows the stretch.",
 "group": 0,
 "id": "curves",
 "kind": "tool",
@@ -650,7 +650,7 @@
 "pushCurve",
 "pushKeeps"
 ],
-"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push keeps the straight sides it does not reach (what it reaches becomes a curve), and stops where the tiles would overlap. Grow and Carve drop the curve, and say so; once no straight piece is left, a push does too.",
+"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push keeps the curve, and the straight sides it does not reach, and stops where the tiles would overlap. Grow and Carve drop the curve, and say so.",
 "group": 0,
 "id": "straight-sides",
 "kept": "remembered on this device (monotile-lines)",

@@ -106,10 +106,11 @@ function pushCurve(base,f){
   const cur={...base,P,sm},rig=rigOf(cur);
   return rig.bad?null:rigCurve(rig,cur);   // (every point exactly where its partners put it)
 }
-// has the state a curve in use with straight sides of its own: a push from it keeps them
+// has the state a curve in use? A push from it keeps the curve, whether or not it has straight sides: a push must not turn
+// a smooth outline into cells halfway through a session
 const PUSH_FINER=4;
-function keepsSides(start){
-  const base=start.curve;if(!base||G.fixed||G.strip||!hasStraight(base))return false;
+function keepsCurve(start){
+  const base=start.curve;if(!base||G.fixed||G.strip)return false;
   const now=S;S=start;const sig=cellSig();S=now;return base.sig===sig;
 }
 // After a push from such a state has handed the cells out its own way: push the curve instead and hand the cells out from

@@ -7,6 +7,16 @@ let sidesFor=null,sideList=[];
 function tileSides(){
   const sh=shapes();if(sidesFor===sh)return sideList;
   sidesFor=sh;sideList=[];
+  // with a curve in use (11c) the sides are the curve's own, so the marks follow the line as it is drawn, not the cells
+  const cur=!G.fixed&&sh[0]&&sh[0][0]&&sh[0][0].edge?curveNow():null;
+  if(cur){
+    const flats=curveFlats(cur);
+    cur.lp.forEach((list,s)=>{for(const i of list){
+      const [,b,g]=cur.sd[i],nb={s:cur.sd[b][0],t:inv(g)},pts=flats[i].pts;
+      if(!is(nb,{s,t:I}))sideList.push({s,loop:{pts,raw:pts},idx:pts.map((_,k)=>k),nb});
+    }});
+    return sideList;
+  }
   sh.forEach((loops,s)=>loops.forEach(loop=>{
     const n=loop.raw.length,js=loop.js.length?loop.js:[0];
     js.forEach((j,x)=>{
