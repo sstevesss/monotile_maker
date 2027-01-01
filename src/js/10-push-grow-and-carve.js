@@ -52,17 +52,22 @@ function field(from,delta,R,M){
   };
   return fn;
 }
-function push(from,to,start,R,M){
+// finer: each short push is cut into this many again (a tile whose exact outline is pushed, 11f, needs steps that never
+// fold, also where a grab and its turned copy meet at a turning point); every other push is as it always was (1)
+function push(from,to,start,R,M,finer=1){
   let dx=(to[0]-from[0])*val('strength'),dy=(to[1]-from[1])*val('strength');
   // the longest push: one tile. On a strip one tile sideways, but up and down as far as the brush can go in one piece (no height limit, 02e)
   if(G.strip&&Math.abs(dx)>S.N)dx=Math.sign(dx)*S.N;
   const len=dist(M,dx,dy),most=G.strip?12*R:Math.min(S.N*M.s,12*R);if(len>most){dx*=most/len;dy*=most/len;}
   // A long push is made of many short ones, each too small to fold the tile over itself.
-  const n=Math.max(1,Math.ceil(Math.min(len,most)/(R*0.5))),steps=[];
+  const n=Math.max(1,Math.ceil(Math.min(len,most)/(R*0.5)))*finer,steps=[];
   for(let i=0;i<n;i++)steps.push(field([from[0]+dx*i/n,from[1]+dy*i/n],[dx/n,dy/n],R,M));
   // where each point came from: undo the short pushes, last one first
   const f=(px,py)=>{let x=px,y=py;for(let i=n-1;i>=0;i--){const [u,v]=steps[i](x,y);x-=u;y-=v;}return [px-x,py-y];};
   f.steps=steps; // the strokes are moved through them when you let go (artPushed, 08b)
+  // the cells handed out by the movement itself, into S. With finer steps the exact outline hands them out instead (11f),
+  // so the caller asks for these only when that cannot be done
+  f.cells=()=>{
   const h=new Array(G.K),s=new Array(G.K);
   const now=S;S=start;
   if(G.strip){
@@ -84,6 +89,8 @@ function push(from,to,start,R,M){
   }
   S=now;S.h=h;S.s=s;
   pushPaint(start,f);
+  };
+  if(finer===1)f.cells();
   return f;
 }
 function brushAt(g){

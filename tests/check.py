@@ -5241,16 +5241,104 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     check("straight sides: with Straight lines off, Sharp only frees the handles and the curve stays", off[0].count("0000") == 2 and off[1].count("01010") == 2, off)
     page.evaluate("$('cLines').click()")
     page.evaluate("localStorage.removeItem('monotile-lines')")
-    # a push that lets the straight sides go says so
+    # step 1b: a push pushes the exact outline, so the straight sides it did not touch stay straight and exact
+    PUSH26_SPOT = """([kind,u])=>{draw();const c=curveNow(),M=screen(),b=cv.getBoundingClientRect();
+      const list=c.lp[0].filter(i=>{const a=c.P[i][0],z=c.P[i][c.P[i].length-1],flat=Math.abs(a[1]-z[1])<.01;return kind==='flat'?flat:true});
+      for(const i of list){const f=curveFlats(c)[i].pts,q=P(M,...f[Math.round(u*(f.length-1))]),at=[q[0]+b.left,q[1]+b.top];if(document.elementFromPoint(...at)===cv)return at;}}"""
+    # what of the old outline the push did not move: how far the new outline is from it (cells), and corners kept exactly
+    PUSH26_STILL = """()=>{const a=__old,b=curveNow(),carry=pushCarry(__f),M=curveMetric(),fb=curveFlats(b);
+      const seg=b.lp.map(l=>l.flatMap(i=>fb[i].pts.slice(1).map((p,k)=>[M.to(fb[i].pts[k]),M.to(p)])));
+      let off=0,n=0,corners=0,lost=0;
+      for(let s=0;s<a.lp.length;s++)for(const i of a.lp[s]){const p=a.P[i];for(let k=0;3*k+3<p.length;k++){if(!pieceStraight(p,k))continue;
+        for(let j=0;j<=40;j++){const q=bezAt(...p.slice(3*k,3*k+4),j/40),w=carry(...q);if(Math.hypot(w[0]-q[0],w[1]-q[1])>1e-3)continue;n++;const x=M.to(q);let d=1e9;
+          for(const [u,v] of seg[s]){const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((x[0]-u[0])*dx+(x[1]-u[1])*dy)/(dx*dx+dy*dy||1)));d=Math.min(d,Math.hypot(x[0]-u[0]-t*dx,x[1]-u[1]-t*dy));}off=Math.max(off,d);}}
+        const w=carry(...p[0]);if(Math.hypot(w[0]-p[0][0],w[1]-p[0][1])<1e-3){corners++;if(!b.lp[s].some(m=>b.P[m][0][0]===p[0][0]&&b.P[m][0][1]===p[0][1]))lost++;}}
+      return {off,n,corners,lost,pieces:b.P.reduce((t,p)=>t+(p.length-1)/3,0)}}"""
+
+    def push26_(kind, u, dx, dy):
+        page.evaluate("setTool('push')")
+        at = page.evaluate(PUSH26_SPOT, [kind, u])
+        page.evaluate("window.__old=S.curve")
+        sdrag_(at[0], at[1], dx, dy, up=False)
+        page.evaluate("window.__f=drag.field")
+        page.mouse.up()
+        page.wait_for_timeout(80)
+
     tile_()
     c = low_left_()
     sdrag_(c[0], c[1], 0, -90)
-    page.evaluate("setTool('push')")
-    m = page.evaluate("""()=>{const M=screen(),c=S.curve,t=I,i=c.lp[0].find(i=>{const p=c.P[i],a=P(M,...p[0]),z=P(M,...p[p.length-1]);return Math.abs(a[0]-z[0])>20&&Math.abs(a[1]-z[1])>20});
-      return P(M,...ap(t,...lerp(c.P[i][0],c.P[i][3],0.6)))}""")
-    sdrag_(m[0], m[1], -30, 12)
+    n = page.evaluate("past.length")
+    push26_("flat", 0.3, 12, -30)
+    st = page.evaluate("!!curveNow()&&(" + PUSH26_STILL + ")()")
     said = page.evaluate("$('status').textContent")
-    check("straight sides: a push that lets the straight sides go says so, with Undo", "made the straight sides ordinary again" in said and "Undo" in said, said)
+    check("straight sides: a push on the half picket keeps the curve: the slants and the sides beside the brush unmoved within 0.001 cell, corners exact, no gaps or overlaps, one Undo step, no message about lost lines",
+          bool(st) and st["n"] > 60 and st["off"] < 1e-3 and st["corners"] >= 2 and st["lost"] == 0 and st["pieces"] <= 14
+          and page.evaluate(COVER_STRAIGHT) == 0 and page.evaluate("past.length") == n + 1 and page.evaluate("whole()") and "ordinary" not in said, [st, said])
+    counts = []
+    for k in range(6):
+        push26_("any", 0.25 + 0.05 * (k % 3), 8 if k % 2 else -8, -9 if k % 3 else 9)
+        counts.append(page.evaluate("curveNow()?curveNow().P.reduce((t,p)=>t+(p.length-1)/3,0):-1"))
+    check("straight sides: six more pushes keep the curve and do not pile up points, with no gaps or overlaps",
+          min(counts) > 0 and max(counts) <= 20 and page.evaluate(COVER_STRAIGHT) == 0, counts)
+    page.evaluate("setTool('curve')")
+    page.mouse.move(640, 420)
+    check("straight sides: Curves can be picked up right after a push: the same points", page.evaluate("!!S.curve&&curveNow()===S.curve"))
+    for sym in ("p1", "p2", "p4", "p6", "fp3", "qp4"):
+        page.evaluate("s=>{$('cLines').checked=true;const d=gridOf(s).sizes[1];$('detail').value=d;$('sym').value=s;fresh(d,s,1);past=[];future=[];refresh();setSlider('smooth',0);setSlider('zoom',18);panX=-130;panY=0;setTool('curve')}", sym)
+        page.mouse.move(400, 420)
+        page.wait_for_timeout(100)
+        page.evaluate("curveKeep({...curveNow()})")
+        push26_("any", 0.4, 14, -18)
+        st = page.evaluate("!!curveNow()&&(" + PUSH26_STILL + ")()")
+        check(f"straight sides: {sym}: a push keeps the sides it did not touch (within 0.001 cell), and the copies still fit",
+              bool(st) and st["off"] < 1e-3 and st["lost"] == 0 and page.evaluate(COVER_STRAIGHT) == 0 and page.evaluate("whole()"), st)
+    page.evaluate("$('cLines').checked=true;$('detail').value=32;$('sym').value='p1';fresh(32,'p1',2);past=[];future=[];refresh();setSlider('smooth',0);setTool('curve')")
+    page.mouse.move(400, 420)
+    page.wait_for_timeout(100)
+    page.evaluate("curveKeep({...curveNow()})")
+    push26_("any", 0.4, 14, -18)
+    st = page.evaluate("!!curveNow()&&(" + PUSH26_STILL + ")()")
+    check("straight sides: two tiles: a push keeps the sides it did not touch, and the copies still fit", bool(st) and st["off"] < 1e-3 and st["lost"] == 0 and page.evaluate(COVER_STRAIGHT) == 0, st)
+    # Carve still lets the straight sides go, and says so
+    tile_()
+    c = low_left_()
+    sdrag_(c[0], c[1], 0, -90)
+    page.evaluate("setTool('remove')")
+    at = page.evaluate(PUSH26_SPOT, ["flat", 0.3])
+    sdrag_(at[0], at[1], 25, 12)
+    said = page.evaluate("$('status').textContent")
+    check("straight sides: Carve lets the straight sides go and says so, with Undo", "made the straight sides ordinary again" in said and "Undo" in said, said)
+    # a bucket fill poured round a stamp, spray dots and words follows them when the edge moves: no slivers beside them
+    PUSH26_BARE = """()=>{const B=Bm(),sh=shapes();let n=0;const p=tilePicture([sh[0]],B,900),{x,W,H,bits}=p;
+      const In=bits(()=>x.fill(pathOf(sh[0].map(l=>l.pts)))),rim=bits(()=>{x.lineWidth=.6;x.stroke(pathOf(sh[0].map(l=>l.pts)))});
+      const draw=recs=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(p.k,0,0,p.k,-p.x0*p.k,-p.y0*p.k);drawRun(x,recs,0,recs.length,0,B);return x.getImageData(0,0,W,H).data;};
+      const d=draw(S.art.filter(r=>r.s===0)),m=draw(S.art.filter(r=>r.s===0&&r.g.k!=='fill')),R=Math.round(p.k*0.8),near=new Uint8Array(W*H);
+      for(let i=0;i<W*H;i++)if(m[4*i+3]>128&&!(m[4*i-1]>128&&m[4*i+7]>128&&m[4*(i-W)+3]>128&&m[4*(i+W)+3]>128)){const X=i%W,Y=(i-X)/W;for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const j=(Y+b)*W+X+a;if(j>=0&&j<W*H)near[j]=1;}}
+      for(let i=0;i<W*H;i++)if(In[i]&&!rim[i]&&near[i]&&d[4*i+3]<128)n++;letGoCv(p.c);return n;}"""
+    for what in ("curve", "push"):
+        tile_()
+        box = page.evaluate("""()=>{const a=curveNow().lp[0].map(i=>P(screen(),...ap(cFocus.t,...curveNow().P[i][0])));
+          return [Math.min(...a.map(q=>q[0])),Math.min(...a.map(q=>q[1])),Math.max(...a.map(q=>q[0])),Math.max(...a.map(q=>q[1]))]}""")
+        bx, by, bw, bh = box[0], box[1], box[2] - box[0], box[3] - box[1]
+        page.evaluate("setTool('paint');setPaintTool('stamp');$('stampKind').value='star';setSlider('pen',2.6);setInk('#2040c0')")
+        page.mouse.click(bx + .35 * bw, by + .65 * bh)
+        page.evaluate("setPaintTool('spray');setInk('#d82050');setSlider('pen',1.4)")
+        sdrag_(bx + .68 * bw, by + .42 * bh, 4, 3)
+        page.evaluate("setPaintTool('fill');setInk('#e0a000')")
+        page.mouse.click(bx + .85 * bw, by + .85 * bh)
+        page.wait_for_timeout(150)
+        b0 = page.evaluate(PUSH26_BARE)
+        if what == "curve":
+            page.evaluate("setTool('curve')")
+            page.mouse.move(640, 420)
+            c = low_left_()
+            sdrag_(c[0], c[1], 0, -110)
+        else:
+            page.evaluate("setTool('push')")
+            sdrag_(bx + .35 * bw, by + .97 * bh, 8, -24)
+        b1 = page.evaluate(PUSH26_BARE)
+        check(f"straight sides: a fill poured round a stamp and spray dots follows them after a {'corner drag in Curves' if what == 'curve' else 'push'}: no slivers of tile colour beside them",
+              b1 < b0 * 1.6 + 150, [b0, b1])   # (without the holding it comes to about 2.7 times)
 
     # ----- aperiodic editor
     page.evaluate("$('amode').click()")

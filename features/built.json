@@ -30,6 +30,10 @@
 "how": "instead of"
 },
 {
+"from": "straight-sides",
+"how": "changes"
+},
+{
 "from": "keep-one-piece",
 "how": "changes"
 },
@@ -559,7 +563,7 @@
 "curveFollow",
 "curveCarry"
 ],
-"gotcha": "A curve counts only while the cells stay as they were: a push, Grow or Carve drops it (Undo brings it back). Lock points stops adding and removing. The painting moves when you let go. A tile pinched very hard can fold paint over itself. Line width follows the stretch.",
+"gotcha": "A curve counts only while the cells stay as they were: Grow or Carve drops it (Undo brings it back), and so does a push unless the curve has straight sides, which a push keeps where it does not reach. Lock points stops adding and removing. The painting moves when you let go. A tile pinched very hard can fold paint over itself. Line width follows the stretch.",
 "group": 0,
 "id": "curves",
 "kind": "tool",
@@ -633,7 +637,8 @@
 "extra": "",
 "files": [
 "11d-straight.js",
-"11c-curves.js"
+"11c-curves.js",
+"11f-curve-push.js"
 ],
 "fn": [
 "keptStraight",
@@ -641,9 +646,11 @@
 "relayStraight",
 "curveStraighten",
 "hasStraight",
-"dragTo"
+"dragTo",
+"pushCurve",
+"pushKeeps"
 ],
-"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push still drops the curve, and says so.",
+"gotcha": "Straight sides show no handles while it is on: switch it off to bend one (dragging its middle says so). Alt drags a corner without the pull, also while the mouse is still. A corner dragged too far stops at the last place where the tiles still fit. A push keeps the straight sides it does not reach (what it reaches becomes a curve), and stops where the tiles would overlap. Grow and Carve drop the curve, and say so; once no straight piece is left, a push does too.",
 "group": 0,
 "id": "straight-sides",
 "kept": "remembered on this device (monotile-lines)",
@@ -652,6 +659,10 @@
 {
 "how": "part of",
 "to": "curves"
+},
+{
+"how": "changes",
+"to": "push"
 }
 ],
 "name": "Straight lines (Curves)",
@@ -667,7 +678,7 @@
 ]
 },
 "where": "computer: the bar at the top with Curves in hand; phone: Sculpt, then Curves",
-"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner, straighten both sides, cannot bend a side, dragging a side does nothing, guide hard to see, corner jumps or snaps too hard, corner stops while dragging, straight sides lost after a push"
+"words": "straight edge, crisp sharp corners, exact lines, snap angle, 45 degrees 60 degrees, picket arrow brick, level upright, guide line, ruler, wavy line by mistake, hairline past the corner, straighten both sides, cannot bend a side, dragging a side does nothing, guide hard to see, corner jumps or snaps too hard, corner stops while dragging, straight sides lost after a push, push keeps straight edges, sculpt beside a straight side, grow or carve drops the lines"
 },
 {
 "back": [
@@ -2807,7 +2818,7 @@
 "fillAt",
 "fillsFollow"
 ],
-"gotcha": "Tolerance says how different a colour may be and still be filled.",
+"gotcha": "Tolerance says how different a colour may be and still be filled. A stamp, spray dots or words a fill was poured round keep their shape when the edge moves, and the fill's hole goes with them.",
 "group": 2,
 "id": "fill",
 "kind": "tool",

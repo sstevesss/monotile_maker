@@ -1528,6 +1528,82 @@ function moveParts(g,fwd,smooth){
   }
   return o;
 }
+// ----- the hole a bucket fill left round a mark that keeps its shape -----
+// A fill stops at the marks it was poured round, so it has a hole the shape of each. Stamps, dots, words, photos and your own
+// stamps keep their shape when the tile's edge moves, while the fill is bent by the movement: the hole and the mark came apart
+// and showed slivers of tile colour. So the part of a fill's outline that runs along such a mark moves as the mark does, and
+// eases back into the movement a cell further out.
+const HOLD_NEAR=0.3,HOLD_FAR=1.2;  // B units (about a cell): held fully this close to the mark's ink, not at all from here
+const keepsShape=g=>g.k==='stamp'||g.k==='dots'||g.k==='text'||g.k==='photo'||g.k==='line'&&!!g.pb&&g.pb.one===true;
+// how mark g moves as a whole under fwd, seen through the copy X of it that the fill lies against (moveParts does the same)
+function rigidMove(g,X,fwd,smooth){
+  const B=Bm(),Bi=invA(B);
+  if(g.k==='line'){   // a stamp of your own: a very short line; it goes with the middle, turns with the line, sized by its width
+    const n=g.p.length,a=ap(X,g.p[0],g.p[1]),b=ap(X,g.p[n-2],g.p[n-1]),A=fwd(...a),Z=fwd(...b),m=lerp(a,b,0.5),M=lerp(A,Z,0.5);
+    const u=linOf(B,[b[0]-a[0],b[1]-a[1]]),v=linOf(B,[Z[0]-A[0],Z[1]-A[1]]),turn=Math.hypot(...u)>1e-6?Math.atan2(v[1],v[0])-Math.atan2(u[1],u[0]):0;
+    const k=across(stretchAt(fwd,m[0],m[1],fwd(...m),smooth),b[0]-a[0],b[1]-a[1]),c=k*Math.cos(turn),s=k*Math.sin(turn);
+    return (x,y)=>{const d=linOf(B,[x-m[0],y-m[1]]),e=linOf(Bi,[c*d[0]-s*d[1],s*d[0]+c*d[1]]);return [M[0]+e[0],M[1]+e[1]];};
+  }
+  const o=ap(X,g.o[0],g.o[1]),c=fwd(...o);let k=1;
+  if(g.k!=='stamp'){const J=stretchAt(fwd,o[0],o[1],c,smooth);k=clampGrow(Math.sqrt(Math.abs(J[0]*J[3]-J[1]*J[2])));}
+  return (x,y)=>[c[0]+k*(x-o[0]),c[1]+k*(y-o[1])];
+}
+// fwd for the fill at art[at]: the same movement, held to the marks made before it that keep their shape
+function holdRigid(art,at,fwd,smooth){
+  const f=art[at],s=f.s,B=Bm(),back=inv(f.T),Js=innerMaps();
+  // the fill's box in picture units (the tile's own frame)
+  const toPic=(T,x,y)=>{const q=ap(T,x,y);return [B[0]*q[0]+B[2]*q[1],B[1]*q[0]+B[3]*q[1]];};
+  const boxThrough=(T,b,into)=>{for(const [x,y] of [[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]){const q=toPic(T,x,y);
+    if(q[0]<into[0])into[0]=q[0];if(q[1]<into[1])into[1]=q[1];if(q[0]>into[2])into[2]=q[0];if(q[1]>into[3])into[3]=q[1];}return into;};
+  const none=()=>[Infinity,Infinity,-Infinity,-Infinity],fb=boxThrough(f.T,boxOf(f.g),none());
+  const meets=b=>b[0]<fb[2]+HOLD_FAR&&b[2]>fb[0]-HOLD_FAR&&b[1]<fb[3]+HOLD_FAR&&b[3]>fb[1]-HOLD_FAR;
+  const dots=[],marks=[];
+  for(let i=0;i<at;i++){
+    const r=art[i],g=r.g;if(r.s!==s||g.e||g.hd||!keepsShape(g))continue;
+    for(const J of Js){
+      const T=comp(J,r.T),X=comp(back,T);   // X: the mark's own coordinates to the fill's
+      if(g.k==='dots'){
+        for(let j=0;j<g.p.length;j+=2){const q=toPic(T,g.p[j],g.p[j+1]);
+          if(meets([q[0]-g.r,q[1]-g.r,q[0]+g.r,q[1]+g.r]))dots.push({x:q[0],y:q[1],r:g.r,p:ap(X,g.p[j],g.p[j+1])});}
+        continue;
+      }
+      const box=none();for(const b of boxesOf(g))boxThrough(T,b,box);
+      if(meets(box))marks.push({r,g,X,box});
+    }
+  }
+  if(!dots.length&&!marks.length)return fwd;
+  // each mark's distance map: how far (in picture pixels) every pixel near it is from its ink
+  let cvs=null,x=null;
+  const mapOf=m=>{
+    if(m.d!==undefined)return m.d;
+    const [a,b,c,d]=m.box,x0=a-HOLD_FAR,y0=b-HOLD_FAR,k=Math.min(16,400/Math.max(c-a+2*HOLD_FAR,d-b+2*HOLD_FAR)),W=Math.ceil((c-x0+HOLD_FAR)*k),H=Math.ceil((d-y0+HOLD_FAR)*k);
+    if(!cvs){cvs=document.createElement('canvas');x=cvs.getContext('2d',{willReadFrequently:true});}
+    cvs.width=W;cvs.height=H;x.setTransform(k,0,0,k,-x0*k,-y0*k);drawRun(x,[m.r],0,1,s,B);
+    const px=x.getImageData(0,0,W,H).data,D=new Float32Array(W*H);for(let i=0;i<W*H;i++)D[i]=px[4*i+3]>64?0:1e9;
+    // two passes, there and back (straight steps 1, slanted 1.41)
+    const near=(i,j,v)=>{if(D[j]+v<D[i])D[i]=D[j]+v;};
+    for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const i=Y*W+X;if(!D[i])continue;if(X)near(i,i-1,1);if(Y){near(i,i-W,1);if(X)near(i,i-W-1,1.414);if(X<W-1)near(i,i-W+1,1.414);}}
+    for(let Y=H-1;Y>=0;Y--)for(let X=W-1;X>=0;X--){const i=Y*W+X;if(!D[i])continue;if(X<W-1)near(i,i+1,1);if(Y<H-1){near(i,i+W,1);if(X<W-1)near(i,i+W+1,1.414);if(X)near(i,i+W-1,1.414);}}
+    return m.d={D,W,H,k,x0,y0};
+  };
+  const held=(px,py)=>{
+    const q=toPic(f.T,px,py),base=fwd(px,py);let most=0,sum=0,u=0,v=0;
+    const pull=(d,move)=>{
+      if(d>=HOLD_FAR)return;const w=d<=HOLD_NEAR?1:(HOLD_FAR-d)/(HOLD_FAR-HOLD_NEAR),W=w/(d+0.02)**4,to=move();
+      if(w>most)most=w;sum+=W;u+=W*(to[0]-base[0]);v+=W*(to[1]-base[1]);
+    };
+    for(const o of dots)if(Math.abs(q[0]-o.x)<o.r+HOLD_FAR&&Math.abs(q[1]-o.y)<o.r+HOLD_FAR)
+      pull(Math.max(0,Math.hypot(q[0]-o.x,q[1]-o.y)-o.r),()=>{if(!o.by){const c=fwd(...o.p);o.by=[c[0]-o.p[0],c[1]-o.p[1]];}return [px+o.by[0],py+o.by[1]];});
+    for(const m of marks){
+      const b=m.box;if(q[0]<b[0]-HOLD_FAR||q[0]>b[2]+HOLD_FAR||q[1]<b[1]-HOLD_FAR||q[1]>b[3]+HOLD_FAR)continue;
+      const t=mapOf(m),i=Math.floor((q[0]-t.x0)*t.k),j=Math.floor((q[1]-t.y0)*t.k);if(i<0||j<0||i>=t.W||j>=t.H)continue;
+      pull(t.D[j*t.W+i]/t.k,()=>(m.move||(m.move=rigidMove(m.g,m.X,fwd,smooth)))(px,py));
+    }
+    return sum?[base[0]+most*u/sum,base[1]+most*v/sum]:base;
+  };
+  held.fine=fwd.fine;
+  return held;
+}
 // the one box round a whole recipe (its points, not its width: a movement that misses every point leaves the stroke as it is)
 function boxOf(g){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
@@ -1611,7 +1687,7 @@ function moveArt(art,fwd,smooth,again){
   };
   for(let i=0;i<art.length;){
     const g0=art[i].g;let j=i;while(j<art.length&&art[j].g===g0)j++;
-    const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,fwd,smooth);
+    const bucket=g0.k==='fill'&&j-i===1,g=again?(bucket?again(art[i],i):g0):fwd.reaches&&!fwd.reaches(boxOf(g0))?g0:moveRecipe(g0,bucket&&!G.fixed?holdRigid(art,i,fwd,smooth):fwd,smooth);
     if(g===g0&&(!again||bucket))for(let k=i;k<j;k++)out.push(art[k]);
     else if(g.k==='fill'&&(!again||bucket))for(let k=i;k<j;k++)out.push({s:art[k].s,T:art[k].T,g});
     else if(isOwn(g))out.push(...recordsFor(g));
