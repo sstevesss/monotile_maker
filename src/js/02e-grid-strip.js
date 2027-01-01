@@ -32,7 +32,7 @@ const STRIP=(()=>{
       p1a1:['Flip-slides along a strip','The tile and its mirror image take turns along a line, each slid half a step. The top and bottom are free: nothing is beyond them','Step','p1a1','','','Conway: step, ∞x'],
       p1m1:['Mirrors along a strip','The tile and its mirror image take turns along a line. The sides are mirrors and stay straight; the top and bottom are free','Sidle','p1m1','','','Conway: sidle, *∞∞'],
       p112:['Half turns along a strip','Every other tile along the line is turned upside down. The top and bottom are free: nothing is beyond them','Spinning hop','p112','','','Conway: spinning hop, 22∞'],
-      p2mg:['Strip of mirrors and half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
+      p2mg:['Strip: mirrors, half turns','Each tile meets its mirror image on one side and an upside-down tile on the other. The mirror side stays straight; the top and bottom are free','Spinning sidle','p2mg','','','Conway: spinning sidle, 2*∞'],
       p11m:['Strip mirrored underneath','Each tile has its mirror image right under it, along a line. The bottom is that mirror and stays straight; only the top is free to shape','Jump','p11m','','','Conway: jump, ∞*'],
       p2mm:['Strip mirrored both ways','Mirrored left to right and top to bottom. The sides and the bottom are mirrors and stay straight; only the top is free to shape','Spinning jump','p2mm','','','Conway: spinning jump, *22∞']},
     // the tile's rows, then the air above it (at the end of the repeat). A 3N repeat has the air below the tile too; a jump has none (that is the image's).

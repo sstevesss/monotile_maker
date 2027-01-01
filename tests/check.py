@@ -11173,7 +11173,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
              ("x31212", "Poker chips", "12-gons & triangles", "p6m"), ("x3464", "Picture frames", "Hex, square, triangle", "p6m"), ("x33336", "Windswept", "Hex & leaning triangle", "p6"),
              ("x33434", "Seesaw", "Tipped square, triangle", "p4g"), ("xcairo", "Cairo paving", "Pentagons in fours", "p4g"), ("xfloret", "Daisies", "Pentagons in sixes", "p6"), ("xkites", "Hex stars", "Kites in sixes", "p6m"),
              ("p111", "Hop", "Slides along a strip", "p111"), ("p1a1", "Step", "Flip-slides along a strip", "p1a1"),
-             ("p1m1", "Sidle", "Mirrors along a strip", "p1m1"), ("p112", "Spinning hop", "Half turns along a strip", "p112"), ("p2mg", "Spinning sidle", "Strip of mirrors and half turns", "p2mg"),
+             ("p1m1", "Sidle", "Mirrors along a strip", "p1m1"), ("p112", "Spinning hop", "Half turns along a strip", "p112"), ("p2mg", "Spinning sidle", "Strip: mirrors, half turns", "p2mg"),
              ("p11m", "Jump", "Strip mirrored underneath", "p11m"), ("p2mm", "Spinning jump", "Strip mirrored both ways", "p2mm"),
              ("pair:checker", "Harlequin", "Diamond checkerboard", "p1 · 2 tiles"), ("pair:squares", "Pythagoras", "Big & small squares", "p1 · 2 tiles"),
              ("pair:octagon", "Kepler tiling", "Octagons & squares", "p1 · 2 tiles"), ("pair:circles", "Sparkle", "Circles & stars", "p1 · 2 tiles"),
@@ -14248,7 +14248,7 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
         page.evaluate("setTool('curve')")
         page.wait_for_timeout(150)
         say = page.evaluate("$('status').textContent")
-        check(f"strips {sym}: Curves says in a plain sentence that it is not ready, and nothing breaks", "Curves are not ready for strips" in say and page.evaluate(ST_INFO)["whole"], say)
+        check(f"strips {sym}: Curves says in a plain sentence that it is not ready, and nothing breaks", "Curves are not ready for strips" in say and ((sym in ("p11m", "p2mm")) or "filling the page" in say) and page.evaluate(ST_INFO)["whole"], say)
         page.evaluate("setTool('push')")
         while page.evaluate("past.length") > p0:
             page.evaluate("undo()")
