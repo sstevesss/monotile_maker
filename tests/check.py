@@ -5325,6 +5325,19 @@ with page_with_hooks(HOOK, args=["--disable-gpu"]) as (page, errors):
     off = page.evaluate("""()=>{const c=curveNow(),f=curveFlats(c),a=tileSides();return [a.length,a.every(s=>f.some(x=>x.pts===s.loop.pts)),
       Math.max(...a.map(s=>{const e=ap(inv(s.nb.t),...s.loop.pts[0]);return Math.min(...a.flatMap(o=>o.s===s.nb.s?[o.loop.pts[0],o.loop.pts[o.loop.pts.length-1]]:[]).map(q=>Math.hypot(q[0]-e[0],q[1]-e[1])))}))]}""")
     check("straight sides: the edge marked under the pointer, and its partner, are the curve's own sides", off[0] >= 4 and off[1] and off[2] < 1e-6, off)
+    # Smooth step works on the cells, so it lets go of the exact outline, and says so
+    page.evaluate("$('cLines').checked=true")
+    tile_()
+    c = low_left_()
+    sdrag_(c[0], c[1], 0, -90)
+    page.evaluate("setTool('push')")
+    had_ = page.evaluate("keepsCurve(S)")
+    page.evaluate("$('soften').click()")
+    said = page.evaluate("$('status').textContent")
+    gone_ = not page.evaluate("keepsCurve(S)")
+    page.evaluate("undo()")
+    check("straight sides: Smooth step says that it made the straight sides ordinary, and Undo brings them back",
+          had_ and gone_ and "Smooth step made the straight sides ordinary again" in said and page.evaluate("keepsCurve(S)"), [had_, gone_, said])
     # a pinned corner (on a turning point) dragged: nothing moves and nothing goes wrong (it threw "Invalid typed array length")
     page.evaluate("$('cLines').checked=true")
     tile_("p4")

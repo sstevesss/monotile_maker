@@ -13378,6 +13378,8 @@ function pushTo(g){
   else if(G.strip&&stripTouch()){S=stripRegrown(was,G.tall);stripHit=true;}   // the end stop: keep the last shape that did not touch
   else{drag.field=f;drag.stopped=false;if(kept)drag.good={s:S.s,h:S.h,curve:S.curve,paint:S.paint,field:f};}
 }
+// an edit let go of the exact outline made with Curves: say so, and how to get it back
+function curveLost(what,base){const lines=hasStraight(base);say(what+' made the '+(lines?'straight sides':'smooth outline')+' ordinary again. Undo brings '+(lines?'them':'it')+' back.');}
 function finish(){
   fadeUi(false);
   if(!drag)return;
@@ -13407,7 +13409,7 @@ function finish(){
   if(d.info&&d.up)pushSays(d,d.up,told,moved);
   // (26) Grow and Carve let the whole curve go, straight sides too; so does a push that the exact outline cannot follow
   if((d.kind==='push'||d.kind==='add'||d.kind==='remove')&&!told&&!cellsSame(S,d.start)&&keepsCurve(d.start)&&!curveNow())
-    say((d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving')+' made the '+(hasStraight(d.start.curve)?'straight sides':'smooth outline')+' ordinary again. Undo brings '+(hasStraight(d.start.curve)?'them':'it')+' back.');
+    curveLost(d.kind==='push'?'The push':d.kind==='add'?'Growing':'Carving',d.start.curve);
   else if(d.stopped&&!told)say('The push stopped there: further would make the tiles overlap.');
 }
 // Pen: its pressure sets the size of the pencil, eraser and spray (light 0.4x to firm 1.6x), and a hand
@@ -13656,7 +13658,9 @@ $('angle').addEventListener('change',autosave);$('stretch').addEventListener('ch
 for(const id of ['angle','angleN','stretch','stretchN'])$(id).addEventListener('change',()=>{refresh();});
 $('round').onclick=()=>lockedSay()||ask('Replace your tile with the roundest one?',()=>{
   galleryForget('tiles'+S.count,true);tileMeta={};roundest(galleryNewDoc);});   // (yours stays in its own entry of My designs)
-$('soften').onclick=()=>{stopReplay();if(!lockedSay())soften();};
+$('soften').onclick=()=>{stopReplay();if(lockedSay())return;
+  const base=keepsCurve(S)?S.curve:null,n=past.length;soften();
+  if(base&&past.length>n&&!keepsCurve(S))curveLost('Smooth step',base);};
 $('lines').onchange=redraw;$('straight').onchange=()=>{refresh();};$('morph').onchange=()=>{say('');if($('morph').checked)spiralSet(false);redraw();};
 $('lasso').onclick=()=>{lassoOn=!lassoOn;$('lasso').setAttribute('aria-pressed',lassoOn);if(lassoOn)popOpen('explore',false);say(lassoOn?'Draw a closed outline on the canvas in one stroke.':'',true);redraw();};
 $('upload').onclick=()=>$('img').click();
